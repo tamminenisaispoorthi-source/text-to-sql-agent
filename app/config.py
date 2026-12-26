@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = []
     # Hide /docs and /openapi.json in production.
     enable_docs: bool = True
+    # Serve the React UI (built into app/static by `npm run build` in frontend/) at /.
+    enable_ui: bool = True
 
     # --- Logging
     log_level: str = "INFO"

@@ -22,6 +22,9 @@ Read the chapters in order. Each one builds on the one before.
 | 8 | [Docker, CI and deployment](08-docker-ci-deployment.md) | How the app is packaged, checked automatically and deployed | 20 min |
 | 9 | [Exercises, FAQ and troubleshooting](09-exercises-faq.md) | Hands-on tasks to cement your understanding, and fixes for common problems | as long as you like |
 
+> **Just want it running?** [LOCAL_RUN.md](../LOCAL_RUN.md) is a step-by-step walkthrough for
+> Windows: install Docker, start the database, open the web UI.
+
 ## After this guide
 
 The other documents in [docs/](../) are written for people who already know the basics. Once you

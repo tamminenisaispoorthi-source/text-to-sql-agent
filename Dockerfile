@@ -1,3 +1,13 @@
+# --- Stage 1: build the React UI (frontend/) into static files.
+FROM node:24-slim AS ui
+WORKDIR /build/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+# vite.config.js writes the build to ../app/static, i.e. /build/app/static.
+RUN npm run build
+
+# --- Stage 2: the API. Only the built UI files are copied over; no Node in the final image.
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -10,6 +20,7 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 COPY app ./app
+COPY --from=ui /build/app/static ./app/static
 
 # Run as an unprivileged user.
 RUN useradd --create-home --uid 10001 appuser

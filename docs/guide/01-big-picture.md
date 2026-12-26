@@ -128,6 +128,7 @@ text-to-sql-agent/
 │   ├── logging_config.py← structured JSON logs with request IDs
 │   ├── schemas.py       ← shapes of the JSON requests and responses
 │   └── data/            ← few-shot examples and the business glossary (YAML)
+├── frontend/            ← React web page for asking questions (built into app/static/)
 ├── db/init/             ← SQL scripts that create and fill the demo database
 ├── benchmark/           ← 61 test questions + the script that scores the agent
 ├── tests/               ← automated tests (pytest)

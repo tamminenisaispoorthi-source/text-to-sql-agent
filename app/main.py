@@ -9,11 +9,13 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Security, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.agent import LLMUnavailableError, Status, TextToSQLAgent
 from app.config import Settings, get_settings
@@ -38,6 +40,14 @@ access_logger = logging.getLogger("app.access")
 
 MAX_BODY_BYTES = 16 * 1024
 _REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
+# The React UI's production build (see frontend/). Generated, not committed.
+STATIC_DIR = Path(__file__).parent / "static"
+# The UI loads only its own script and stylesheet and talks only to this API.
+UI_CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+    "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+)
 
 
 @dataclass
@@ -253,6 +263,17 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
             {"name": s.name, "description": s.description, "default": s.name == settings.prompt_strategy}
             for s in STRATEGIES.values()
         ]
+
+    if settings.enable_ui:
+        # The page itself is public; every API call it makes still needs the API key.
+        app.mount("/static", StaticFiles(directory=STATIC_DIR, check_dir=False), name="static")
+
+        @app.get("/", include_in_schema=False)
+        def ui():
+            index = STATIC_DIR / "index.html"
+            if not index.is_file():
+                raise HTTPException(404, "UI not built. Run `npm install` and `npm run build` in frontend/.")
+            return FileResponse(index, headers={"Content-Security-Policy": UI_CSP})
 
     return app
 

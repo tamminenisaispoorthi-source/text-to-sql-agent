@@ -71,6 +71,7 @@ the attacker. Benchmark question `x03` is a prompt-injection case that must be r
 | Bounded LLM cost | `agent.py`, `config.py` | At most `1 + MAX_REPAIR_ATTEMPTS` calls per request; `LLM_MAX_TOKENS`; provider timeout. |
 | Error hygiene | `main.py` | Unhandled errors → generic `500` with request ID. LLM provider errors → generic `503`. Stack traces only in logs. |
 | Security headers | `security.SECURITY_HEADERS` | `nosniff`, `X-Frame-Options: DENY`, `no-referrer`, `Cache-Control: no-store`, HSTS. |
+| Web UI | `main.py`, `frontend/` | Static page, public; every API call it makes needs the key. Strict `Content-Security-Policy` (self-only scripts, styles, connections; no framing). React escapes all model/DB output. Key kept in `sessionStorage`. `ENABLE_UI=false` removes it. |
 | CORS | `main.py` | Off by default; explicit allow-list via `CORS_ORIGINS`. |
 | Docs exposure | `ENABLE_DOCS=false` | Hides `/docs` and `/openapi.json` in production. |
 | Request ID injection | `main.py` | Incoming `X-Request-ID` is only trusted if it matches `^[A-Za-z0-9._-]{1,64}$` (prevents log injection). |

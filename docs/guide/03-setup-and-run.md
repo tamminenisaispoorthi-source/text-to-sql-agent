@@ -58,6 +58,9 @@ chapter.
 
 ## Option A: Run with Docker (recommended)
 
+> Installing Docker for the first time on Windows? Follow [LOCAL_RUN.md](../LOCAL_RUN.md); it
+> covers WSL 2, the Virtual Machine Platform feature, and every step after.
+
 ```powershell
 docker compose up --build
 ```
@@ -131,7 +134,33 @@ uvicorn app.main:create_app --factory --reload --port 8080
 
 ## Step 2: Ask your first question
 
-### Using the interactive docs (easiest)
+### Using the web UI (easiest)
+
+With Docker (Option A) the UI is built into the image, so just open **http://localhost:8080/**.
+
+Without Docker (Option B), build it once. You need [Node.js](https://nodejs.org) 20 or newer:
+
+```powershell
+cd frontend
+npm install          # download React and Vite into frontend/node_modules
+npm run build        # compile the UI into app/static/
+cd ..
+```
+
+Then open **http://localhost:8080/**:
+
+1. Paste `change-me-local-dev-key` into the **API key** box at the top right and click **Connect**.
+   The dot next to it is green when the database is reachable. The Schema panel on the left fills
+   with the tables.
+2. Type a question, or click one of the example chips, and press **Ask** (or Ctrl+Enter).
+3. You'll see the status, the generated SQL (with a Copy button), the result table, and the
+   **Attempts** list. Open it to see each try, and any error that triggered a repair.
+
+**Changing the UI?** Run `npm run dev` in `frontend/` and open **http://localhost:5173**
+instead. Edits show up instantly, and API calls are forwarded to the API on port 8080 (keep it
+running). See [chapter 5](05-code-tour.md#frontend-the-react-ui).
+
+### Using the interactive API docs
 
 Open **http://localhost:8080/docs** in your browser.
 
@@ -265,7 +294,7 @@ environment variables (upper-case names).
 | `LLM_TIMEOUT_S` | `60` | Give up on the LLM after this many seconds |
 | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | – | Read directly by the provider library |
 | **Agent** | | |
-| `PROMPT_STRATEGY` | `retrieval_few_shot` | Default strategy (see [chapter 5](05-code-tour.md#appprompts-py)) |
+| `PROMPT_STRATEGY` | `retrieval_few_shot` | Default strategy (see [chapter 5](05-code-tour.md#apppromptspy)) |
 | `RETRIEVER` | `lexical` | `lexical` (BM25) or `faiss` (embeddings; needs `requirements-faiss.txt` and an OpenAI key) |
 | `SCHEMA_TOP_K` | `4` | Max tables picked by scoring (before bridge tables are added) |
 | `FEW_SHOT_K` | `3` | Number of examples put in the prompt |

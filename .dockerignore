@@ -7,3 +7,5 @@ __pycache__
 benchmark/results
 tests
 docs
+frontend/node_modules
+app/static

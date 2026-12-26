@@ -171,3 +171,39 @@ def test_logs_are_json_with_request_id_and_never_contain_api_key_or_rows(catalog
 def _reset_logging():
     yield
     logging.getLogger().handlers.clear()
+
+
+def _fake_ui_build(tmp_path, monkeypatch):
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text("<!DOCTYPE html><div id=root></div>", encoding="utf-8")
+    (tmp_path / "assets" / "app.js").write_text("console.log('ui')", encoding="utf-8")
+    monkeypatch.setattr("app.main.STATIC_DIR", tmp_path)
+
+
+def test_ui_is_served_without_auth_and_with_strict_csp(catalog, tmp_path, monkeypatch):
+    _fake_ui_build(tmp_path, monkeypatch)
+    client, _ = make_client(catalog)
+    with client:
+        page = client.get("/")
+        asset = client.get("/static/assets/app.js")
+    assert page.status_code == 200 and "text/html" in page.headers["content-type"]
+    assert "script-src 'self'" in page.headers["Content-Security-Policy"]
+    assert page.headers["X-Frame-Options"] == "DENY"
+    assert asset.status_code == 200
+
+
+def test_ui_not_built_gives_helpful_404(catalog, tmp_path, monkeypatch):
+    monkeypatch.setattr("app.main.STATIC_DIR", tmp_path / "missing")
+    client, _ = make_client(catalog)
+    with client:
+        r = client.get("/")
+    assert r.status_code == 404
+    assert "npm run build" in r.json()["detail"]
+
+
+def test_ui_can_be_disabled(catalog, tmp_path, monkeypatch):
+    _fake_ui_build(tmp_path, monkeypatch)
+    client, _ = make_client(catalog, enable_ui=False)
+    with client:
+        assert client.get("/").status_code == 404
+        assert client.get("/static/assets/app.js").status_code == 404

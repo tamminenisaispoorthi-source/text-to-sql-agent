@@ -5,7 +5,7 @@ A FastAPI service that turns business questions ("What was revenue by category l
 question, and when a query fails it sends the Postgres error back to the LLM to fix the SQL.
 A 61-question benchmark compares prompting strategies by execution accuracy.
 
-**Stack:** Python · FastAPI · LangChain (Claude or GPT) · PostgreSQL · sqlglot · psycopg 3 · pytest · Docker · GitHub Actions / Cloud Build
+**Stack:** Python · FastAPI · React (Vite) · LangChain (Claude or GPT) · PostgreSQL · sqlglot · psycopg 3 · pytest · Docker · GitHub Actions / Cloud Build
 
 ```
 POST /v1/query  {"question": "Top 5 customers by revenue"}
@@ -37,6 +37,9 @@ POST /v1/query  {"question": "Top 5 customers by revenue"}
 
 ## Quick start (Docker)
 
+First time on Windows? [docs/LOCAL_RUN.md](docs/LOCAL_RUN.md) walks through installing Docker, starting the
+database, and using the web UI, step by step.
+
 ```bash
 cp .env.example .env            # add ANTHROPIC_API_KEY (or OPENAI_API_KEY + LLM_PROVIDER=openai)
 docker compose up --build       # Postgres with seeded data + API on :8080
@@ -48,7 +51,7 @@ curl -s localhost:8080/v1/query \
   -d '{"question": "What is the total revenue by product category, highest first?"}'
 ```
 
-Interactive docs: http://localhost:8080/docs
+Web UI: http://localhost:8080/ (enter the API key at the top right) · Interactive API docs: http://localhost:8080/docs
 
 ## Quick start (without Docker)
 
@@ -62,6 +65,15 @@ cp .env.example .env                                 # set your API key and DATA
 uvicorn app.main:create_app --factory --reload --port 8080
 ```
 
+Web UI (needs Node.js 20+):
+
+```bash
+cd frontend
+npm install
+npm run build      # builds into app/static; FastAPI then serves it at http://localhost:8080/
+npm run dev        # or: live-reloading dev server on http://localhost:5173 (calls the API on :8080)
+```
+
 ## API
 
 | Method | Path | Auth | Purpose |
@@ -71,6 +83,7 @@ uvicorn app.main:create_app --factory --reload --port 8080
 | GET | `/v1/schema` | key | Introspected tables, columns, comments, categorical values |
 | POST | `/v1/schema/refresh` | key | Re-introspect after a migration, no restart |
 | GET | `/v1/strategies` | key | Available prompt strategies |
+| GET | `/` | none | React web UI (its API calls still need the key; `ENABLE_UI=false` to turn off) |
 | GET | `/health` | none | Liveness |
 | GET | `/ready` | none | Readiness (DB reachable) |
 
@@ -112,6 +125,9 @@ attempt). See [docs/BENCHMARK.md](docs/BENCHMARK.md) for the method.
 
 ## Documentation
 
+**New to the project?** Start with the [Beginner's Guide](docs/guide/README.md). It explains every
+concept, follows a question through the code step by step, and ends with hands-on exercises.
+
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): components, request lifecycle, design decisions and trade-offs
 - [docs/SECURITY.md](docs/SECURITY.md): threat model, security layers, logging and audit
 - [docs/BENCHMARK.md](docs/BENCHMARK.md): evaluation method, metrics, how to read results
@@ -132,6 +148,7 @@ app/
   llm.py             Claude / GPT via LangChain
   config.py          settings from env
   data/              few-shot examples, business glossary
+frontend/            React UI (Vite); `npm run build` outputs to app/static/
 benchmark/           questions.yaml, runner, result comparison
 db/init/             schema (with COMMENTs), deterministic seed, read-only role
 tests/               unit + integration tests
