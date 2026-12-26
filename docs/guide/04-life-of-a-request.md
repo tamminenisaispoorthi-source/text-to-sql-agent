@@ -17,15 +17,15 @@ X-API-Key: change-me-local-dev-key
 ## Step 0: Before any request: startup
 
 When you run `uvicorn app.main:create_app --factory`, Uvicorn calls
-[`create_app()`](../../api/app/main.py#L80). It:
+[`create_app()`](../../api/app/main.py#L90). It:
 
-1. Loads settings from `.env` ([`get_settings()`](../../api/app/config.py#L58)).
+1. Loads settings from `.env` ([`get_settings()`](../../api/app/config.py#L61)).
 2. Configures logging ([`configure_logging()`](../../api/app/logging_config.py#L56)).
 3. Creates the FastAPI app, the API-key checker and the rate limiter, and registers middleware and
    routes.
 
-Then FastAPI runs the [`lifespan`](../../api/app/main.py#L84-L93) function once, which calls
-[`build_services()`](../../api/app/main.py#L60-L77). That is where the expensive, one-time setup happens:
+Then FastAPI runs the [`lifespan`](../../api/app/main.py#L94-L103) function once, which calls
+[`build_services()`](../../api/app/main.py#L70-L87). That is where the expensive, one-time setup happens:
 
 ```
 build_services()
@@ -47,7 +47,7 @@ The result is stored in `app.state.services`, and every request reuses it.
 
 ## Step 1: Middleware wraps the request
 
-[`request_context`](../../api/app/main.py#L118-L149) runs for **every** request:
+[`request_context`](../../api/app/main.py#L128-L159) runs for **every** request:
 
 1. **Request ID.** If the client sent a safe-looking `X-Request-ID` header, reuse it; otherwise
    generate one (`uuid4`). Store it in a `ContextVar` so every log line for this request includes it.
@@ -65,7 +65,7 @@ missing, not a string, under 3 or over 2000 characters, FastAPI rejects it autom
 
 ## Step 3: Authenticate and rate-limit
 
-The [`query`](../../api/app/main.py#L194-L215) endpoint declares `_client: str = Depends(authorized)`,
+The [`query`](../../api/app/main.py#L204-L225) endpoint declares `_client: str = Depends(authorized)`,
 so before its body runs, FastAPI calls [`enforce()`](../../api/app/security.py#L75-L99):
 
 - **API key**: [`APIKeyAuth.verify`](../../api/app/security.py#L39-L46) compares the header against every
@@ -79,7 +79,7 @@ so before its body runs, FastAPI calls [`enforce()`](../../api/app/security.py#L
 
 ## Step 4: The endpoint body
 
-[main.py lines 200-215](../../api/app/main.py#L200-L215):
+[main.py lines 210-225](../../api/app/main.py#L210-L225):
 
 ```python
 question = body.question.strip()
@@ -230,7 +230,7 @@ Notice that the table descriptions are generated from the **database itself** by
 the actual values are listed, e.g. `-- values: 'completed', 'shipped', 'pending', ...`.
 
 > Want to see the prompt for your own question? See exercise 2 in
-> [chapter 9](09-exercises-faq.md).
+> [chapter 11](11-exercises-faq.md).
 
 ---
 

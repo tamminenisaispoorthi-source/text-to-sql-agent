@@ -23,7 +23,7 @@ database causes four problems:
 |---|---|---|
 | The LLM doesn't know your tables | It invents a table called `sales` that doesn't exist | **Schema retrieval**: describe the real tables to it in the prompt |
 | The LLM makes mistakes | It writes `status = 'Complete'` when the real value is `'completed'` | **Self-correction**: show it the database error and ask it to fix the query |
-| The LLM could do damage | It writes `DELETE FROM orders` | **Five safety layers** that only allow reading |
+| The LLM could do damage | It writes `DELETE FROM orders` | **Five safety layers**, so queries can only read, and only briefly |
 | You can't tell if it's good | "It looks right" is not a measurement | **A benchmark**: 61 questions with known correct answers |
 
 ## An analogy: a careful research assistant

@@ -315,7 +315,7 @@ connection.
 
 ```powershell
 python -m benchmark.run_benchmark --oracle      # free: replays the correct SQL, must be 100%
-python -m benchmark.run_benchmark --limit 10 --strategies retrieval_few_shot   # uses your LLM key
+python -m benchmark.run_benchmark --limit 10 --strategies retrieval_few_shot   # needs $env:ANTHROPIC_API_KEY set
 ```
 
 Results are saved in `api/benchmark/results/`. See [guide chapter 7](guide/07-tests-and-benchmark.md).
@@ -350,7 +350,7 @@ docker compose up -d db                                         # database in Do
 docker compose stop api                                         # free port 8080
 .venv\Scripts\Activate.ps1
 cd api
-uvicorn app.main:create_app --factory --reload --port 8080      # API: restarts on Python edits
+uvicorn app.main:create_app --factory --reload --port 8080 --env-file ../.env   # restarts on Python edits
 ```
 
 and, in a second terminal, for UI work:

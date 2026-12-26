@@ -185,4 +185,4 @@ Before running this for real users (full list in [SECURITY.md](../SECURITY.md#pr
 - [ ] Shared rate limiting (e.g. Redis) if more than one instance runs, because the built-in limiter
       only counts requests per instance
 
-Next: [9. Exercises, FAQ and troubleshooting](09-exercises-faq.md)
+Next: [9. The architecture, explained](09-architecture.md)

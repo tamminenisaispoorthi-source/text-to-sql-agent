@@ -1,4 +1,4 @@
-# 9. Exercises, FAQ and troubleshooting
+# 11. Exercises, FAQ and troubleshooting
 
 ## Exercises
 
@@ -120,7 +120,7 @@ Open the `.md` in `api/benchmark/results/`. Which strategy used the most input t
 Without looking, explain out loud or on paper:
 1. Why are unsafe queries refused but invalid ones repaired?
 2. Why does the retriever add tables that didn't score well?
-3. Name the five layers that stop a `DELETE`.
+3. Name the five safety layers. Which one does not stop a `DELETE`?
 4. Why does the benchmark compare results, not SQL text?
 5. Why do tests not need an API key?
 
@@ -137,7 +137,8 @@ cost and easy testing. See [ARCHITECTURE.md §4.1](../ARCHITECTURE.md#41-a-bound
 
 **Does the LLM see my data?**
 It sees the **structure** (table/column names, comments) and the distinct values of low-variety
-text columns like `status`. It never sees result rows. Personal-data columns (`email`, names, phone,
+text columns like `status`. It never sees result rows, although a database error message shown to it during a
+repair can quote a single value ([chapter 10](10-security.md#part-4-who-sees-your-data)). Personal-data columns (`email`, names, phone,
 address) are never sampled.
 
 **Why not just tell the LLM "only write SELECT"?**
@@ -183,7 +184,7 @@ Any model LangChain supports can be added in [llm.py](../../api/app/llm.py) as a
 | `role "analyst_ro" already exists` when loading scripts | Running the scripts twice | Drop and recreate the database, or skip the role script |
 | Port 5432 or 8080 already in use | Another Postgres or app is running | Stop it, or change the port mapping in `docker-compose.yml` |
 | `401 Missing or invalid API key` | Header missing or different from `API_KEYS` | Send `X-API-Key: change-me-local-dev-key` (or your value) |
-| `503 The language model is unavailable` | LLM key missing/invalid, no credits, network issue | Check `ANTHROPIC_API_KEY`/`OPENAI_API_KEY` in `.env`; the API logs show the real error |
+| `503 The language model is unavailable` | LLM key missing/invalid, no credits, network issue. Without Docker: API started without `--env-file ../.env` | Check `ANTHROPIC_API_KEY`/`OPENAI_API_KEY` in `.env`; the API logs show the real error |
 | `429 Rate limit exceeded` | More than `RATE_LIMIT_PER_MINUTE` requests | Wait (`Retry-After` header), or raise the limit locally |
 | `422` with several failed attempts | The model couldn't fix its SQL | Read `attempts[*].error`; try another `strategy`; improve column comments |
 | `curl` in PowerShell behaves strangely | `curl` is an alias for `Invoke-WebRequest` in Windows PowerShell 5.1 | Use `curl.exe` or `Invoke-RestMethod` |

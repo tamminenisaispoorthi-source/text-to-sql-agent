@@ -1,5 +1,7 @@
 # Architecture
 
+> New to the project? Start with [The architecture, explained](guide/09-architecture.md).
+
 ## 1. Problem
 
 Business users have questions; the answers sit in a relational database; writing SQL is the
@@ -44,6 +46,7 @@ flowchart LR
 
 | Module | Responsibility |
 |---|---|
+| `frontend/` | React UI. Built to static files that FastAPI serves at `/`; uses the same public API as any client |
 | `api/app/main.py` | App factory, dependency wiring, middleware, routes, HTTP status mapping |
 | `api/app/agent.py` | The control loop; records attempts, tokens and latency; audit logging |
 | `api/app/schema_catalog.py` | Introspects Postgres: columns, types, `COMMENT`s, PK/FK, categorical values |
@@ -52,6 +55,9 @@ flowchart LR
 | `api/app/sql_guard.py` | Static read-only policy on the parsed AST |
 | `api/app/db.py` | Connection pool, read-only transactions, timeouts, row caps, LLM-friendly errors |
 | `api/app/security.py` | API keys, rate limiter, security headers |
+| `api/app/schemas.py` | Request and response models |
+| `api/app/llm.py` | Creates the Claude or GPT client |
+| `api/app/config.py` | Settings from environment variables and `.env` |
 | `api/app/logging_config.py` | JSON logging and request-id propagation via `contextvars` |
 | `api/benchmark/` | Questions + gold SQL, runner, result-set comparison |
 
@@ -136,7 +142,8 @@ substitute a scripted fake.
 ## 5. Data model (demo database)
 
 E-commerce analytics: `regions`, `customers`, `categories`, `products`, `orders`, `order_items`,
-`payments`, `support_tickets`. 500 customers, 4,000 orders, 10,000 line items, 800 tickets. Seed data
+`payments`, `support_tickets`. Every column is described in
+[guide chapter 6](guide/06-database.md#every-column). 500 customers, 4,000 orders, 10,000 line items, 800 tickets. Seed data
 is **deterministic** (`setseed`, fixed date ranges), so benchmark gold answers stay stable across
 machines.
 
@@ -148,7 +155,8 @@ regions 1─* customers 1─* orders 1─* order_items *─1 products *─1 cate
 
 ## 6. Deployment
 
-- **Container:** `python:3.12-slim`, non-root user. `uvicorn --factory` builds the app at startup,
+- **Container:** a Node stage builds the UI, then `python:3.12-slim` serves it with the API as a
+  non-root user. `uvicorn --factory` builds the app at startup,
   so importing the module never opens DB connections.
 - **Cloud Run** via `cloudbuild.yaml`: lint + tests → build → push → deploy with
   `--no-allow-unauthenticated`. Secrets come from Secret Manager; JSON logs go to Cloud Logging.

@@ -28,7 +28,7 @@ main.py            ──uses──► everything
 
 ## `app/config.py`
 
-[Open file](../../api/app/config.py) · 60 lines
+[Open file](../../api/app/config.py) · 62 lines
 
 **What:** one class, `Settings`, listing every configurable value with its default.
 
@@ -286,7 +286,8 @@ tell you **what each technique contributes**.
   Optional `model`/`provider` arguments let the benchmark override the settings.
 - The imports are **inside** the function, so you only need the library for the provider you use.
 - The API key isn't passed here: each library reads `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` from
-  the environment itself.
+  the environment itself. Settings read from `.env` don't count, which is why running without Docker
+  needs `--env-file` ([chapter 3, step B3](03-setup-and-run.md#b3-start-the-api)).
 - `build_embeddings()` is only used by the FAISS retriever.
 
 ---
@@ -365,7 +366,7 @@ Note in `verify`: `any([hmac.compare_digest(...) for k in keys])` builds the **f
 
 ## `app/main.py`
 
-[Open file](../../api/app/main.py) · 258 lines
+[Open file](../../api/app/main.py) · 279 lines
 
 **What:** builds the FastAPI application and connects everything.
 
@@ -379,7 +380,7 @@ Note in `verify`: `any([hmac.compare_digest(...) for k in keys])` builds the **f
 | `request_context` middleware | request ID, size limit, error catch-all, headers, access log |
 | `http_error` handler | makes every `HTTPException` include the `request_id` |
 | `authorized`, `get_services` | dependencies injected into endpoints |
-| endpoints | `/health`, `/ready`, `/v1/query`, `/v1/sql/validate`, `/v1/schema`, `/v1/schema/refresh`, `/v1/strategies` |
+| endpoints | `/health`, `/ready`, `/v1/query`, `/v1/sql/validate`, `/v1/schema`, `/v1/schema/refresh`, `/v1/strategies`, and `/` (the web page) |
 
 Things to notice:
 - Endpoints are plain `def`, not `async def`. FastAPI runs them in a thread pool. The database
@@ -459,7 +460,7 @@ Covered in [chapter 7](07-tests-and-benchmark.md):
 
 Also covered in [chapter 7](07-tests-and-benchmark.md).
 
-## Config files at the root
+## Config files
 
 | File | Purpose |
 |---|---|

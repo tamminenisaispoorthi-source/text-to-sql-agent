@@ -312,13 +312,15 @@ A Python library that parses SQL (in many dialects, including Postgres) into an 
 **In this project:** [app/sql_guard.py](../../api/app/sql_guard.py).
 
 ### Defense in depth
-Not trusting any single protection. This project has **five independent layers** against writes;
-any one of them alone would stop a `DELETE`:
+Not trusting any single protection. This project has **five independent layers**. Four
+of them would each stop a `DELETE` alone; the timeout stops queries that run too long:
 1. SQL guard (AST check),
 2. server-side cursor (only accepts SELECT-like statements),
 3. READ ONLY transaction that is always rolled back,
 4. statement timeout,
 5. a database role with only `SELECT` permission.
+
+[Chapter 10](10-security.md) follows an attack through all five.
 
 ---
 

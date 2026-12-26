@@ -73,7 +73,7 @@ def test_repairs_after_database_error_and_feeds_error_back(catalog):
 |---|---|---|
 | [test_sql_guard.py](../../api/tests/test_sql_guard.py) | 35 | Allowed: SELECT, CTEs, UNION, window functions, `generate_series`. Blocked: every write/DDL, stacked statements, `SELECT INTO`, `FOR UPDATE`, DML hidden in a CTE, `pg_sleep`, `pg_read_file`, system catalogs. Unknown tables and syntax errors are *repairable* |
 | [test_agent.py](../../api/tests/test_agent.py) | 10 | Success first try; repair after DB error; hallucinated table caught **before** the DB; gives up after max repairs; `max_repairs=0`; unsafe SQL refused **not** repaired; `CANNOT_ANSWER`; LLM outage; full-schema vs retrieval strategies |
-| [test_api.py](../../api/tests/test_api.py) | 16 | Status codes (200/400/401/413/422/429/503); `/health` needs no key; security headers; request ID pass-through and rejection of malicious IDs; `/v1/sql/validate`, `/v1/schema`; **logs are JSON, carry the request ID, and never contain the API key or result rows** |
+| [test_api.py](../../api/tests/test_api.py) | 19 | Status codes (200/400/401/413/422/429/503); `/health` needs no key; security headers; request ID pass-through and rejection of malicious IDs; `/v1/sql/validate`, `/v1/schema`; the web page is served, or gives a helpful `404` if not built; **logs are JSON, carry the request ID, and never contain the API key or result rows** |
 | [test_retriever.py](../../api/tests/test_retriever.py) | 8 | Tokenizer; match by table name, by comment synonym, by categorical value; glossary effect; bridge tables via FK paths; fallback to all tables |
 | [test_prompts.py](../../api/tests/test_prompts.py) | 9 | SQL extraction (code block, last block, no block); `CANNOT_ANSWER` parsing; prompt content per strategy; example selection; **few-shot bank doesn't leak benchmark questions** |
 | [test_compare.py](../../api/tests/test_compare.py) | 14 | The benchmark scorer's matching rules |
@@ -161,7 +161,9 @@ So [compare.py](../../api/benchmark/compare.py) compares what they **return**:
 
 ### Running it
 
-The database must be running, and your `.env` must have `DATABASE_URL` pointing at it.
+The database must be running, and your `.env` must have `DATABASE_URL` pointing at it. Real runs (not
+`--oracle`) also need your LLM key as an environment variable, set once per terminal:
+`$env:ANTHROPIC_API_KEY = "sk-ant-..."` (or `$env:OPENAI_API_KEY`).
 
 ```powershell
 # Free sanity check: the "oracle" answers with the gold SQL itself. Must score 100%.

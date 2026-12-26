@@ -32,8 +32,8 @@ POST /v1/query  {"question": "Top 5 customers by revenue"}
   generated SQL statement. Result rows are never logged.
 - **Benchmark.** 58 answerable and 3 must-refuse questions, scored by execution accuracy across
   4 prompt strategies, with a repair ablation.
-- **Tests.** 102 pytest tests. They use a scripted fake LLM, so they need no API key, plus Postgres
-  integration tests.
+- **Tests.** 105 pytest tests: 98 use a scripted fake LLM and need no API key or database; 7 run
+  against a real Postgres.
 
 ## Quick start (Docker)
 
@@ -63,7 +63,7 @@ createdb analytics
 for f in db/init/*.sql; do psql -d analytics -v ON_ERROR_STOP=1 -f "$f"; done
 cp .env.example .env                                 # set your API key and DATABASE_URL
 cd api
-uvicorn app.main:create_app --factory --reload --port 8080
+uvicorn app.main:create_app --factory --reload --port 8080 --env-file ../.env
 ```
 
 Web UI (needs Node.js 20+; from the repo root, in a second terminal):
@@ -129,7 +129,8 @@ attempt). See [docs/BENCHMARK.md](docs/BENCHMARK.md) for the method.
 ## Documentation
 
 **New to the project?** Start with the [Beginner's Guide](docs/guide/README.md). It explains every
-concept, follows a question through the code step by step, and ends with hands-on exercises.
+concept, the database, architecture and security, follows a question through the code step by step,
+and ends with hands-on exercises. [docs/README.md](docs/README.md) lists every document by topic.
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): components, request lifecycle, design decisions and trade-offs
 - [docs/SECURITY.md](docs/SECURITY.md): threat model, security layers, logging and audit

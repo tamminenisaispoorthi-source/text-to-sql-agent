@@ -124,12 +124,15 @@ The database **must** be called `analytics`, because the read-only role script g
 
 ```powershell
 cd api
-uvicorn app.main:create_app --factory --reload --port 8080
+uvicorn app.main:create_app --factory --reload --port 8080 --env-file ../.env
 ```
 
 - `app.main:create_app`: the function in `api/app/main.py` that builds the app.
 - `--factory`: call that function to get the app (rather than importing a ready-made app object).
 - `--reload`: restart automatically when you edit code. Handy while learning.
+- `--env-file ../.env`: **needed for your LLM key.** The app finds its own settings in `.env`, but the
+  Claude and GPT libraries only look at environment variables. This option copies `.env` into them.
+  Without it, questions fail with `503`.
 
 ---
 
@@ -259,7 +262,7 @@ cd api
 pytest -q
 ```
 
-You should see about `95 passed, 7 skipped`. The 7 skipped are **integration tests** that need a
+You should see `98 passed, 7 skipped`. The 7 skipped are **integration tests** that need a
 real database. To include them (with the database from Option A or B running):
 
 ```powershell
@@ -297,7 +300,7 @@ environment variables (upper-case names).
 | `LLM_TEMPERATURE` | unset | Randomness; set `0` for more repeatable benchmark runs |
 | `LLM_MAX_TOKENS` | `1024` | Max length of the model's reply |
 | `LLM_TIMEOUT_S` | `60` | Give up on the LLM after this many seconds |
-| `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | – | Read directly by the provider library |
+| `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` | – | Read from environment variables by the provider library. Docker Compose sets them from `.env`; without Docker, use `--env-file` (step B3) |
 | **Agent** | | |
 | `PROMPT_STRATEGY` | `retrieval_few_shot` | Default strategy (see [chapter 5](05-code-tour.md#apppromptspy)) |
 | `RETRIEVER` | `lexical` | `lexical` (BM25) or `faiss` (embeddings; needs `requirements-faiss.txt` and an OpenAI key) |
@@ -310,6 +313,7 @@ environment variables (upper-case names).
 | `MAX_QUESTION_CHARS` | `500` | Longer questions get `400` |
 | `CORS_ORIGINS` | empty | Websites allowed to call the API from a browser |
 | `ENABLE_DOCS` | `true` | Show `/docs`. Turn off in production |
+| `ENABLE_UI` | `true` | Serve the React web page at `/` |
 | **Logging** | | |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, ... |
 | `LOG_FORMAT` | `json` | `json` (production) or `text` (easier to read) |

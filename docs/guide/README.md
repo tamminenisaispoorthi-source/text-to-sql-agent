@@ -17,10 +17,12 @@ Read the chapters in order. Each one builds on the one before.
 | 3 | [Set up and run it](03-setup-and-run.md) | Install, start, and ask your first question (Windows-friendly) | 30 min |
 | 4 | [Life of a request](04-life-of-a-request.md) | Follow one question through the code, step by step | 30 min |
 | 5 | [Code tour, file by file](05-code-tour.md) | What every file and important function does | 45 min |
-| 6 | [The database](06-database.md) | The tables, how they connect, the demo data, the read-only user | 20 min |
+| 6 | [The database](06-database.md) | Setting it up, every table and column, the read-only user, making changes | 30 min |
 | 7 | [Tests and the benchmark](07-tests-and-benchmark.md) | How the project proves it works and measures accuracy | 25 min |
 | 8 | [Docker, CI and deployment](08-docker-ci-deployment.md) | How the app is packaged, checked automatically and deployed | 20 min |
-| 9 | [Exercises, FAQ and troubleshooting](09-exercises-faq.md) | Hands-on tasks to cement your understanding, and fixes for common problems | as long as you like |
+| 9 | [The architecture, explained](09-architecture.md) | The main parts, how they talk, and why it is built this way | 20 min |
+| 10 | [Security, explained](10-security.md) | What could go wrong, what stops it, and what is not covered | 25 min |
+| 11 | [Exercises, FAQ and troubleshooting](11-exercises-faq.md) | Hands-on tasks to cement your understanding, and fixes for common problems | as long as you like |
 
 > **Just want it running?** [LOCAL_RUN.md](../LOCAL_RUN.md) is a step-by-step walkthrough for
 > Windows: install Docker, start the database, open the web UI.
