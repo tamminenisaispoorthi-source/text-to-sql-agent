@@ -114,31 +114,32 @@ The `status` field is one of three values:
 
 ```
 text-to-sql-agent/
-├── app/                 ← the web service (the actual product)
-│   ├── main.py          ← web server: routes, middleware, startup
-│   ├── agent.py         ← the brain: retrieve → generate → check → run → repair loop
-│   ├── retriever.py     ← picks the relevant tables for a question
-│   ├── prompts.py       ← builds the text sent to the LLM; pulls SQL out of the reply
-│   ├── sql_guard.py     ← checks SQL is read-only before it runs
-│   ├── db.py            ← runs SQL on PostgreSQL safely
-│   ├── schema_catalog.py← reads the database structure (tables, columns, comments)
-│   ├── security.py      ← API keys, rate limiting, security headers
-│   ├── llm.py           ← creates the Claude or GPT client
-│   ├── config.py        ← all settings, read from environment variables
-│   ├── logging_config.py← structured JSON logs with request IDs
-│   ├── schemas.py       ← shapes of the JSON requests and responses
-│   └── data/            ← few-shot examples and the business glossary (YAML)
-├── frontend/            ← React web page for asking questions (built into app/static/)
+├── api/                 ← everything Python; run Python commands from here
+│   ├── app/                 ← the web service (the actual product)
+│   │   ├── main.py          ← web server: routes, middleware, startup
+│   │   ├── agent.py         ← the brain: retrieve → generate → check → run → repair loop
+│   │   ├── retriever.py     ← picks the relevant tables for a question
+│   │   ├── prompts.py       ← builds the text sent to the LLM; pulls SQL out of the reply
+│   │   ├── sql_guard.py     ← checks SQL is read-only before it runs
+│   │   ├── db.py            ← runs SQL on PostgreSQL safely
+│   │   ├── schema_catalog.py← reads the database structure (tables, columns, comments)
+│   │   ├── security.py      ← API keys, rate limiting, security headers
+│   │   ├── llm.py           ← creates the Claude or GPT client
+│   │   ├── config.py        ← all settings, read from environment variables
+│   │   ├── logging_config.py← structured JSON logs with request IDs
+│   │   ├── schemas.py       ← shapes of the JSON requests and responses
+│   │   └── data/            ← few-shot examples and the business glossary (YAML)
+│   ├── benchmark/           ← 61 test questions + the script that scores the agent
+│   ├── tests/               ← automated tests (pytest)
+│   ├── requirements*.txt    ← Python libraries the project needs
+│   └── pyproject.toml       ← settings for pytest and ruff (the linter)
+├── frontend/            ← React web page for asking questions (built into api/app/static/)
 ├── db/init/             ← SQL scripts that create and fill the demo database
-├── benchmark/           ← 61 test questions + the script that scores the agent
-├── tests/               ← automated tests (pytest)
 ├── docs/                ← documentation (you are here)
 ├── Dockerfile           ← how to package the app into a container
 ├── docker-compose.yml   ← runs the database + the app together locally
 ├── cloudbuild.yaml      ← deploys to Google Cloud Run
 ├── .github/workflows/   ← GitHub Actions: runs tests on every push
-├── requirements*.txt    ← Python libraries the project needs
-├── pyproject.toml       ← settings for pytest and ruff (the linter)
 └── .env.example         ← template for your local settings and secrets
 ```
 

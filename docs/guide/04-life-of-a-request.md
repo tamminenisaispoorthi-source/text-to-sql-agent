@@ -17,21 +17,21 @@ X-API-Key: change-me-local-dev-key
 ## Step 0: Before any request: startup
 
 When you run `uvicorn app.main:create_app --factory`, Uvicorn calls
-[`create_app()`](../../app/main.py#L80). It:
+[`create_app()`](../../api/app/main.py#L80). It:
 
-1. Loads settings from `.env` ([`get_settings()`](../../app/config.py#L58)).
-2. Configures logging ([`configure_logging()`](../../app/logging_config.py#L56)).
+1. Loads settings from `.env` ([`get_settings()`](../../api/app/config.py#L58)).
+2. Configures logging ([`configure_logging()`](../../api/app/logging_config.py#L56)).
 3. Creates the FastAPI app, the API-key checker and the rate limiter, and registers middleware and
    routes.
 
-Then FastAPI runs the [`lifespan`](../../app/main.py#L84-L93) function once, which calls
-[`build_services()`](../../app/main.py#L60-L77). That is where the expensive, one-time setup happens:
+Then FastAPI runs the [`lifespan`](../../api/app/main.py#L84-L93) function once, which calls
+[`build_services()`](../../api/app/main.py#L60-L77). That is where the expensive, one-time setup happens:
 
 ```
 build_services()
  ├─ Database(...)                 open a pool of read-only connections to Postgres
  ├─ database.load_catalog()       introspect: tables, columns, comments, keys, categorical values
- ├─ build_chat_model()            create the Claude/GPT client (app/llm.py)
+ ├─ build_chat_model()            create the Claude/GPT client (api/app/llm.py)
  ├─ build_retriever()             build the BM25 index over the tables
  ├─ ExampleSelector(load_examples())   load the 12 few-shot examples
  └─ TextToSQLAgent(...)           wire everything into the agent
@@ -47,7 +47,7 @@ The result is stored in `app.state.services`, and every request reuses it.
 
 ## Step 1: Middleware wraps the request
 
-[`request_context`](../../app/main.py#L118-L149) runs for **every** request:
+[`request_context`](../../api/app/main.py#L118-L149) runs for **every** request:
 
 1. **Request ID.** If the client sent a safe-looking `X-Request-ID` header, reuse it; otherwise
    generate one (`uuid4`). Store it in a `ContextVar` so every log line for this request includes it.
@@ -55,31 +55,31 @@ The result is stored in `app.state.services`, and every request reuses it.
 3. **Call the endpoint** (`await call_next(request)`).
 4. **Catch anything unexpected.** Log the full error, but send the client only a generic
    `"Internal server error."` with the request ID. Never leak stack traces.
-5. **Add headers**: `X-Request-ID` and the [security headers](../../app/security.py#L102-L108).
+5. **Add headers**: `X-Request-ID` and the [security headers](../../api/app/security.py#L102-L108).
 6. **Write one access-log line**: method, path, status, duration, client.
 
 ## Step 2: Validate the body
 
-FastAPI parses the JSON into a [`QueryRequest`](../../app/schemas.py#L10-L12). If `question` is
+FastAPI parses the JSON into a [`QueryRequest`](../../api/app/schemas.py#L10-L12). If `question` is
 missing, not a string, under 3 or over 2000 characters, FastAPI rejects it automatically.
 
 ## Step 3: Authenticate and rate-limit
 
-The [`query`](../../app/main.py#L194-L215) endpoint declares `_client: str = Depends(authorized)`,
-so before its body runs, FastAPI calls [`enforce()`](../../app/security.py#L75-L99):
+The [`query`](../../api/app/main.py#L194-L215) endpoint declares `_client: str = Depends(authorized)`,
+so before its body runs, FastAPI calls [`enforce()`](../../api/app/security.py#L75-L99):
 
-- **API key**: [`APIKeyAuth.verify`](../../app/security.py#L39-L46) compares the header against every
+- **API key**: [`APIKeyAuth.verify`](../../api/app/security.py#L39-L46) compares the header against every
   configured key with `hmac.compare_digest`, a **constant-time** comparison. (A normal `==` stops at
   the first wrong character, and an attacker could measure that timing difference to guess the key
   one character at a time.) Wrong key → `401`.
-- **Rate limit**: [`RateLimiter.allow`](../../app/security.py#L62-L72) takes a token from this client's
+- **Rate limit**: [`RateLimiter.allow`](../../api/app/security.py#L62-L72) takes a token from this client's
   bucket. Empty → `429` with a `Retry-After` header.
 - The client is identified as `key:` + the first 12 hex characters of SHA-256 of the key, so the
   raw key never appears in logs.
 
 ## Step 4: The endpoint body
 
-[main.py lines 200-215](../../app/main.py#L200-L215):
+[main.py lines 200-215](../../api/app/main.py#L200-L215):
 
 ```python
 question = body.question.strip()
@@ -97,16 +97,16 @@ Everything interesting happens in `agent.run()`.
 
 ## Step 5: Inside `agent.run()`: retrieval
 
-[agent.py line 101](../../app/agent.py#L101):
+[agent.py line 101](../../api/app/agent.py#L101):
 
 ```python
 tables = self.retriever.retrieve(question) if strategy.use_retrieval else self.catalog.all()
 ```
 
-The default strategy uses retrieval, so [`LexicalSchemaRetriever.retrieve`](../../app/retriever.py#L134)
+The default strategy uses retrieval, so [`LexicalSchemaRetriever.retrieve`](../../api/app/retriever.py#L134)
 runs.
 
-**5a. Tokenize the question** ([`tokenize`](../../app/retriever.py#L40-L51)):
+**5a. Tokenize the question** ([`tokenize`](../../api/app/retriever.py#L40-L51)):
 
 ```
 "What is the total revenue by product category?"
@@ -116,10 +116,10 @@ runs.
   → ["total", "revenue", "product", "category"]
 ```
 
-**5b. Expand with the glossary.** [glossary.yaml](../../app/data/glossary.yaml) says
+**5b. Expand with the glossary.** [glossary.yaml](../../api/app/data/glossary.yaml) says
 `revenue: [order_items, orders]`, so the tokens `order`, `item` are added.
 
-**5c. Score every table with BM25** ([`score`](../../app/retriever.py#L118-L132)). On the small test
+**5c. Score every table with BM25** ([`score`](../../api/app/retriever.py#L118-L132)). On the small test
 schema used by the unit tests, the scores come out like this:
 
 ```
@@ -132,14 +132,14 @@ regions          0.00
 support_tickets  0.00
 ```
 
-**5d. Keep the good ones** ([`_finalize`](../../app/retriever.py#L67-L81)): take up to `top_k = 4`
+**5d. Keep the good ones** ([`_finalize`](../../api/app/retriever.py#L67-L81)): take up to `top_k = 4`
 tables, but only those scoring at least **25%** of the best (6.28 × 0.25 = 1.57). So `orders`
 (1.56) just misses the cut, and the result is `order_items`, `categories`, `products`.
 The cutoff stops weak, accidental matches from dragging in unrelated tables.
 (The real database has more comments and columns than the test schema, so its scores differ a
 little, and `orders` may make the cut there. That's why the example response in step 9 lists it.)
 
-**5e. Add bridge tables** ([`expand_join_paths`](../../app/retriever.py#L164-L172)): for each pair of
+**5e. Add bridge tables** ([`expand_join_paths`](../../api/app/retriever.py#L164-L172)): for each pair of
 selected tables, find the shortest foreign-key path with BFS and add any table on it. Here
 `products` is already selected. If it weren't, the path `order_items → products → categories`
 would add it, because you can't join order items to categories without it.
@@ -149,9 +149,9 @@ schema that's cheap and safer than sending none.
 
 ## Step 6: Pick few-shot examples
 
-[agent.py line 102](../../app/agent.py#L102) →
-[`ExampleSelector.select`](../../app/prompts.py#L96-L102). It compares the question's words with
-each of the 12 example questions in [examples.yaml](../../app/data/examples.yaml) using **Jaccard
+[agent.py line 102](../../api/app/agent.py#L102) →
+[`ExampleSelector.select`](../../api/app/prompts.py#L96-L102). It compares the question's words with
+each of the 12 example questions in [examples.yaml](../../api/app/data/examples.yaml) using **Jaccard
 similarity** (shared words ÷ total distinct words) and takes the top 3:
 
 ```
@@ -165,7 +165,7 @@ Example 2 is especially useful: it shows the model the exact revenue formula and
 
 ## Step 7: Build the prompt
 
-[`build_messages`](../../app/prompts.py#L105-L117) produces two messages. Here is a real (shortened)
+[`build_messages`](../../api/app/prompts.py#L105-L117) produces two messages. Here is a real (shortened)
 example:
 
 **System message**
@@ -225,7 +225,7 @@ Question: What is the total revenue by product category?
 ```
 
 Notice that the table descriptions are generated from the **database itself** by
-[`TableInfo.to_ddl()`](../../app/schema_catalog.py#L43-L69): the comments come from
+[`TableInfo.to_ddl()`](../../api/app/schema_catalog.py#L43-L69): the comments come from
 `COMMENT ON ...` in [01_schema.sql](../../db/init/01_schema.sql), and for low-variety text columns
 the actual values are listed, e.g. `-- values: 'completed', 'shipped', 'pending', ...`.
 
@@ -236,7 +236,7 @@ the actual values are listed, e.g. `-- values: 'completed', 'shipped', 'pending'
 
 ## Step 8: The loop: generate → check → run → (repair)
 
-[agent.py lines 116-163](../../app/agent.py#L116-L163). With `max_repairs = 2` the loop runs at most
+[agent.py lines 116-163](../../api/app/agent.py#L116-L163). With `max_repairs = 2` the loop runs at most
 3 times. Here is each branch it can take:
 
 ```
@@ -259,26 +259,26 @@ else (loop ran out):  FAILED, error = last attempt's error
 
 ### 8a. Call the LLM
 
-[`_call_llm`](../../app/agent.py#L179-L189) calls `self.llm.invoke(messages)`, times it, and adds the
+[`_call_llm`](../../api/app/agent.py#L179-L189) calls `self.llm.invoke(messages)`, times it, and adds the
 token counts to the result. If the provider throws **any** exception (network, quota, outage), it
 becomes `LLMUnavailableError`, which the endpoint turns into `503` with a generic message.
 
 ### 8b. Did the model refuse?
 
-[`extract_cannot_answer`](../../app/prompts.py#L142-L146) looks for `CANNOT_ANSWER:`. For
+[`extract_cannot_answer`](../../api/app/prompts.py#L142-L146) looks for `CANNOT_ANSWER:`. For
 *"average employee salary"* the model replies `CANNOT_ANSWER: There is no employee data.` →
 status `refused`, no SQL ever runs.
 
 ### 8c. Pull the SQL out of the reply
 
 Models wrap SQL in prose: *"Sure! Here's the query: \`\`\`sql ... \`\`\`"*.
-[`extract_sql`](../../app/prompts.py#L149-L155) takes the **last** ```` ```sql ```` block (the last,
+[`extract_sql`](../../api/app/prompts.py#L149-L155) takes the **last** ```` ```sql ```` block (the last,
 because with the "plan" strategy, or when the model corrects itself, the final block is the real
 answer). If there's no code block, it looks for text starting with `SELECT` or `WITH`.
 
 ### 8d. The SQL guard
 
-[`validate_sql`](../../app/sql_guard.py#L80-L119) parses the SQL with sqlglot and checks, in order:
+[`validate_sql`](../../api/app/sql_guard.py#L80-L119) parses the SQL with sqlglot and checks, in order:
 
 | Check | Example that fails | Error type | Result |
 |---|---|---|---|
@@ -301,7 +301,7 @@ The guard **never rewrites** the SQL. What gets logged is exactly what runs.
 
 ### 8e. Run it on Postgres
 
-[`Database.execute`](../../app/db.py#L75-L95):
+[`Database.execute`](../../api/app/db.py#L75-L95):
 
 ```python
 with self.pool.connection() as conn, conn.transaction(force_rollback=True):   # always rolled back
@@ -311,10 +311,10 @@ with self.pool.connection() as conn, conn.transaction(force_rollback=True):   # 
         rows = cur.fetchmany(self.max_rows + 1)     # fetch at most 201 rows
 ```
 
-Plus, the connection itself is `read_only = True` ([`_configure`](../../app/db.py#L59-L61)), and the
+Plus, the connection itself is `read_only = True` ([`_configure`](../../api/app/db.py#L59-L61)), and the
 user `analyst_ro` only has `SELECT` permission.
 
-If Postgres raises an error, [`_format_pg_error`](../../app/db.py#L98-L106) formats it in a way
+If Postgres raises an error, [`_format_pg_error`](../../api/app/db.py#L98-L106) formats it in a way
 that's useful to the LLM, including Postgres's own `HINT`:
 
 ```
@@ -325,10 +325,10 @@ HINT: Perhaps you meant to reference the column "orders.status".
 ### 8f. Repair
 
 On a repairable error, the agent appends two messages to the conversation
-([agent.py line 141](../../app/agent.py#L141) / [line 151](../../app/agent.py#L151)):
+([agent.py line 141](../../api/app/agent.py#L141) / [line 151](../../api/app/agent.py#L151)):
 
 1. the model's own previous reply (so it sees what it wrote),
-2. [`build_repair_message`](../../app/prompts.py#L120-L126):
+2. [`build_repair_message`](../../api/app/prompts.py#L120-L126):
    *"The query failed when run on PostgreSQL: <error>. Fix the query. Check table and column names
    against the schema. Return the complete corrected query inside a \`\`\`sql code block."*
 
@@ -336,7 +336,7 @@ Then the loop calls the LLM again, with the full conversation.
 
 ### 8g. Audit every attempt
 
-Each SQL statement the model produced is logged once by [`_audit`](../../app/agent.py#L191-L206) with
+Each SQL statement the model produced is logged once by [`_audit`](../../api/app/agent.py#L191-L206) with
 an event of `executed`, `invalid`, `db_error` or `blocked` (`blocked` is logged at WARNING level so
 you can alert on it). The record includes the SQL, a short SHA-256 hash of it, the error and
 timings, **but never the result rows**, which could contain personal data.
@@ -345,7 +345,7 @@ timings, **but never the result rows**, which could contain personal data.
 
 ## Step 9: Build the response
 
-Back in the endpoint, [`QueryResponse.from_result`](../../app/schemas.py#L44-L61) turns the
+Back in the endpoint, [`QueryResponse.from_result`](../../api/app/schemas.py#L44-L61) turns the
 `AgentResult` dataclass into JSON:
 
 ```json
@@ -376,14 +376,14 @@ writes the access log, and the response goes back to you.
 
 | Concern | File |
 |---|---|
-| HTTP, routing, status codes | [main.py](../../app/main.py) |
-| Who may call, how often | [security.py](../../app/security.py) |
-| Request/response shapes | [schemas.py](../../app/schemas.py) |
-| The loop and its decisions | [agent.py](../../app/agent.py) |
-| Which tables to show the LLM | [retriever.py](../../app/retriever.py) |
-| What the LLM sees, and reading its reply | [prompts.py](../../app/prompts.py) |
-| Is this SQL allowed? | [sql_guard.py](../../app/sql_guard.py) |
-| Running SQL safely | [db.py](../../app/db.py) |
-| Knowing the database structure | [schema_catalog.py](../../app/schema_catalog.py) |
+| HTTP, routing, status codes | [main.py](../../api/app/main.py) |
+| Who may call, how often | [security.py](../../api/app/security.py) |
+| Request/response shapes | [schemas.py](../../api/app/schemas.py) |
+| The loop and its decisions | [agent.py](../../api/app/agent.py) |
+| Which tables to show the LLM | [retriever.py](../../api/app/retriever.py) |
+| What the LLM sees, and reading its reply | [prompts.py](../../api/app/prompts.py) |
+| Is this SQL allowed? | [sql_guard.py](../../api/app/sql_guard.py) |
+| Running SQL safely | [db.py](../../api/app/db.py) |
+| Knowing the database structure | [schema_catalog.py](../../api/app/schema_catalog.py) |
 
 Next: [5. Code tour, file by file](05-code-tour.md)

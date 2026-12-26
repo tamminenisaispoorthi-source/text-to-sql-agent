@@ -10,7 +10,7 @@ export default defineConfig({
   // FastAPI serves the built files under /static (index.html itself at /).
   base: "/static/",
   build: {
-    outDir: "../app/static",
+    outDir: "../api/app/static",
     emptyOutDir: true,
   },
   server: {

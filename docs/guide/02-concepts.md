@@ -33,7 +33,7 @@ The server replies with a **status code** and a body:
 
 An **endpoint** is one method + path combination, such as `POST /v1/query`.
 
-**In this project:** all endpoints are defined in [app/main.py](../../app/main.py).
+**In this project:** all endpoints are defined in [app/main.py](../../api/app/main.py).
 
 ### JSON
 A text format for data: `{"question": "How many orders?", "strategy": null}`. Objects use `{}`,
@@ -58,12 +58,12 @@ Two FastAPI features this project uses a lot:
 - **Middleware**: code that wraps *every* request, before and after. Used here for request IDs,
   size limits, security headers and access logs.
 
-**In this project:** [app/main.py](../../app/main.py).
+**In this project:** [app/main.py](../../api/app/main.py).
 
 ### Uvicorn
 The program that actually listens on a network port and hands requests to FastAPI. FastAPI is the
 "what to do"; Uvicorn is the "listen and serve".
-`uvicorn app.main:create_app --factory` means "call `create_app()` in `app/main.py` to build the app".
+`uvicorn app.main:create_app --factory` means "call `create_app()` in `api/app/main.py` to build the app".
 
 ### Pydantic
 A library for **validating data with Python type hints**. You declare a class:
@@ -77,8 +77,8 @@ class QueryRequest(BaseModel):
 and Pydantic rejects any request whose JSON doesn't match (missing `question`, a number instead of
 text, and so on). FastAPI returns an automatic error for those.
 
-**In this project:** request/response shapes in [app/schemas.py](../../app/schemas.py), settings in
-[app/config.py](../../app/config.py) (via `pydantic-settings`).
+**In this project:** request/response shapes in [app/schemas.py](../../api/app/schemas.py), settings in
+[app/config.py](../../api/app/config.py) (via `pydantic-settings`).
 
 ### Environment variables and `.env`
 Settings that live **outside the code**, so you can change them without editing code, and so
@@ -86,7 +86,7 @@ secrets (API keys, passwords) never get committed to Git. A `.env` file is a lis
 lines that the app reads at startup. `.env.example` is the template; `.env` is your real copy and is
 listed in `.gitignore`.
 
-**In this project:** every field of `Settings` in [app/config.py](../../app/config.py) maps to an
+**In this project:** every field of `Settings` in [app/config.py](../../api/app/config.py) maps to an
 environment variable with the same name in upper case (`max_rows` ← `MAX_ROWS`).
 
 ### API keys, rate limiting, security headers
@@ -98,7 +98,7 @@ environment variable with the same name in upper case (`max_rows` ← `MAX_ROWS`
 - **Security headers**: extra response headers that tell browsers to be careful (for example,
   "don't show this page inside a frame on another site").
 
-**In this project:** [app/security.py](../../app/security.py).
+**In this project:** [app/security.py](../../api/app/security.py).
 
 ---
 
@@ -179,8 +179,8 @@ Asking the database about itself: "which tables exist, what are the columns, whi
 keys, what are the comments?" Postgres exposes this through system tables (`information_schema`,
 `pg_catalog`).
 
-**In this project:** [app/schema_catalog.py](../../app/schema_catalog.py) introspects at startup;
-[app/db.py](../../app/db.py) runs queries; [db/init/](../../db/init/) creates the database.
+**In this project:** [app/schema_catalog.py](../../api/app/schema_catalog.py) introspects at startup;
+[app/db.py](../../api/app/db.py) runs queries; [db/init/](../../db/init/) creates the database.
 
 ---
 
@@ -233,8 +233,8 @@ A Python library that gives **one interface over many LLM providers**. The code 
 `llm.invoke(messages)` and doesn't care whether it's Claude or GPT. That makes switching providers
 a configuration change.
 
-**In this project:** [app/llm.py](../../app/llm.py) creates the model;
-[app/prompts.py](../../app/prompts.py) builds messages.
+**In this project:** [app/llm.py](../../api/app/llm.py) creates the model;
+[app/prompts.py](../../api/app/prompts.py) builds messages.
 
 ---
 
@@ -265,7 +265,7 @@ values.
 ### Glossary
 A small hand-written dictionary from business words to tables: `spend → [order_items, orders]`.
 It helps when the user's words don't appear anywhere in the schema.
-See [app/data/glossary.yaml](../../app/data/glossary.yaml).
+See [app/data/glossary.yaml](../../api/app/data/glossary.yaml).
 
 ### Join-path expansion (BFS over foreign keys)
 "Revenue by category" matches `order_items` (revenue) and `categories`. But to join them, SQL needs
@@ -281,7 +281,7 @@ a library for searching those vectors quickly. It's an optional alternative retr
 (`RETRIEVER=faiss`). BM25 is the default because it is free, fast, and gives the same answer every
 time.
 
-**In this project:** [app/retriever.py](../../app/retriever.py).
+**In this project:** [app/retriever.py](../../api/app/retriever.py).
 
 ---
 
@@ -309,7 +309,7 @@ SELECT count(*) FROM orders WHERE status = 'completed'
 ### sqlglot
 A Python library that parses SQL (in many dialects, including Postgres) into an AST.
 
-**In this project:** [app/sql_guard.py](../../app/sql_guard.py).
+**In this project:** [app/sql_guard.py](../../api/app/sql_guard.py).
 
 ### Defense in depth
 Not trusting any single protection. This project has **five independent layers** against writes;
@@ -330,7 +330,7 @@ A private folder of Python libraries for one project, so projects don't conflict
 
 ### requirements.txt
 The list of libraries (with exact versions) the project needs.
-`pip install -r requirements-dev.txt` installs them (the dev file adds test tools on top of the
+`pip install -r api/requirements-dev.txt` installs them (the dev file adds test tools on top of the
 normal list).
 
 ### Logging, structured logs, request IDs
@@ -350,7 +350,7 @@ statement the model produced.
 
 ### Linting (ruff)
 A **linter** reads code and flags problems (unused imports, bad style, insecure patterns) without
-running it. `ruff check .`
+running it. `ruff check .` (from `api/`)
 
 ### Docker, image, container, Docker Compose
 - **Docker** packages an app with everything it needs (Python, libraries) into an **image**.

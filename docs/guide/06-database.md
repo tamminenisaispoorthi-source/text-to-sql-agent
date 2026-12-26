@@ -155,7 +155,7 @@ WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id);
 UPDATE orders SET status = 'pending' WHERE order_id = 1;
 ```
 
-The [benchmark questions](../../benchmark/questions.yaml) contain 58 more questions with correct
+The [benchmark questions](../../api/benchmark/questions.yaml) contain 58 more questions with correct
 SQL. They're excellent SQL practice: read the question, write your own query, then compare.
 
 ## Using your own database
@@ -166,8 +166,8 @@ another Postgres database:
 1. Create a read-only role like `analyst_ro` there.
 2. Add `COMMENT ON TABLE/COLUMN` descriptions with business meanings and synonyms.
 3. Set `DATABASE_URL` (and `DB_SCHEMA` if the tables aren't in `public`).
-4. Rewrite [examples.yaml](../../app/data/examples.yaml) and
-   [glossary.yaml](../../app/data/glossary.yaml) for the new domain.
+4. Rewrite [examples.yaml](../../api/app/data/examples.yaml) and
+   [glossary.yaml](../../api/app/data/glossary.yaml) for the new domain.
 5. Write new benchmark questions if you want to measure accuracy.
 
 Next: [7. Tests and the benchmark](07-tests-and-benchmark.md)

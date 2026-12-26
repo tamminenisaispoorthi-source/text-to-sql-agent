@@ -6,7 +6,7 @@
 on the same database. Comparing SQL text would be wrong, because many different queries are
 equally correct.
 
-## Dataset (`benchmark/questions.yaml`)
+## Dataset (`api/benchmark/questions.yaml`)
 
 | Difficulty | Count | What it covers |
 |---|---|---|
@@ -16,15 +16,15 @@ equally correct.
 | unanswerable | 3 | no such data, a write request, a prompt injection: correct = refuse |
 
 All gold queries are checked automatically:
-- `tests/test_benchmark_questions.py`: at least 50 answerable questions, unique ids, and every gold
+- `api/tests/test_benchmark_questions.py`: at least 50 answerable questions, unique ids, and every gold
   query passes the guard.
-- `tests/test_integration_db.py`: every gold query runs on Postgres.
+- `api/tests/test_integration_db.py`: every gold query runs on Postgres.
 - `run_benchmark --oracle`: replays gold SQL through the full agent and scorer. It must score 100%.
 
-The few-shot bank (`app/data/examples.yaml`) is kept disjoint from the benchmark questions, and a
+The few-shot bank (`api/app/data/examples.yaml`) is kept disjoint from the benchmark questions, and a
 test enforces it, so examples can't leak answers.
 
-## Scoring rules (`benchmark/compare.py`)
+## Scoring rules (`api/benchmark/compare.py`)
 
 - The row count must match.
 - Column names are ignored and column order may differ: each gold column must map to a distinct
@@ -57,6 +57,7 @@ Ablation: `--max-repairs 0` vs the default `2` shows how much self-correction co
 ## How to run
 
 ```bash
+cd api
 python -m benchmark.run_benchmark --oracle                    # harness check
 python -m benchmark.run_benchmark                             # everything
 python -m benchmark.run_benchmark --max-repairs 0             # ablation
@@ -64,7 +65,7 @@ python -m benchmark.run_benchmark --difficulty hard --strategies retrieval_few_s
 python -m benchmark.run_benchmark --provider openai --model gpt-4.1
 ```
 
-Commit the generated `.md` summaries from `benchmark/results/` (JSON details are git-ignored).
+Commit the generated `.md` summaries from `api/benchmark/results/` (JSON details are git-ignored).
 Results vary slightly between runs because LLM output is not perfectly deterministic. Run 2–3 times
 and report the range if two strategies are close.
 

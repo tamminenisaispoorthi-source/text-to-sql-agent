@@ -305,6 +305,7 @@ database container through port 5432.
 ```powershell
 .venv\Scripts\Activate.ps1                       # create it first if needed: see guide chapter 3
 $env:TEST_DATABASE_URL = "postgresql://analyst_ro:analyst_ro_pw@localhost:5432/analytics"
+cd api
 pytest -q
 ```
 
@@ -317,7 +318,7 @@ python -m benchmark.run_benchmark --oracle      # free: replays the correct SQL,
 python -m benchmark.run_benchmark --limit 10 --strategies retrieval_few_shot   # uses your LLM key
 ```
 
-Results are saved in `benchmark/results/`. See [guide chapter 7](guide/07-tests-and-benchmark.md).
+Results are saved in `api/benchmark/results/`. See [guide chapter 7](guide/07-tests-and-benchmark.md).
 
 ---
 
@@ -348,6 +349,7 @@ run the API and UI on your PC with auto-reload:
 docker compose up -d db                                         # database in Docker
 docker compose stop api                                         # free port 8080
 .venv\Scripts\Activate.ps1
+cd api
 uvicorn app.main:create_app --factory --reload --port 8080      # API: restarts on Python edits
 ```
 

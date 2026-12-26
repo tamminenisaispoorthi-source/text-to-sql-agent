@@ -4,7 +4,7 @@ WORKDIR /build/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
-# vite.config.js writes the build to ../app/static, i.e. /build/app/static.
+# vite.config.js writes the build to ../api/app/static, i.e. /build/api/app/static.
 RUN npm run build
 
 # --- Stage 2: the API. Only the built UI files are copied over; no Node in the final image.
@@ -16,11 +16,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PORT=8080
 
 WORKDIR /srv
-COPY requirements.txt .
+COPY api/requirements.txt .
 RUN pip install -r requirements.txt
 
-COPY app ./app
-COPY --from=ui /build/app/static ./app/static
+COPY api/app ./app
+COPY --from=ui /build/api/app/static ./app/static
 
 # Run as an unprivileged user.
 RUN useradd --create-home --uid 10001 appuser

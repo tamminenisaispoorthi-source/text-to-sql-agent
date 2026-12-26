@@ -57,20 +57,21 @@ Web UI: http://localhost:8080/ (enter the API key at the top right) · Interacti
 
 ```bash
 python -m venv .venv && .venv/Scripts/activate      # macOS/Linux: source .venv/bin/activate
-pip install -r requirements-dev.txt
+pip install -r api/requirements-dev.txt
 # Create the database and load it (as a superuser):
 createdb analytics
 for f in db/init/*.sql; do psql -d analytics -v ON_ERROR_STOP=1 -f "$f"; done
 cp .env.example .env                                 # set your API key and DATABASE_URL
+cd api
 uvicorn app.main:create_app --factory --reload --port 8080
 ```
 
-Web UI (needs Node.js 20+):
+Web UI (needs Node.js 20+; from the repo root, in a second terminal):
 
 ```bash
 cd frontend
 npm install
-npm run build      # builds into app/static; FastAPI then serves it at http://localhost:8080/
+npm run build      # builds into api/app/static; FastAPI then serves it at http://localhost:8080/
 npm run dev        # or: live-reloading dev server on http://localhost:5173 (calls the API on :8080)
 ```
 
@@ -106,6 +107,7 @@ Example response (abridged):
 ## Tests
 
 ```bash
+cd api
 pytest -q                                   # unit tests: no DB, no API key
 TEST_DATABASE_URL=postgresql://analyst_ro:analyst_ro_pw@localhost:5432/analytics pytest -q   # + integration
 ruff check .
@@ -114,13 +116,14 @@ ruff check .
 ## Benchmark
 
 ```bash
+cd api
 python -m benchmark.run_benchmark --oracle          # harness sanity check, no LLM calls (expect 100%)
 python -m benchmark.run_benchmark                   # all 4 strategies × 61 questions
 python -m benchmark.run_benchmark --max-repairs 0   # ablation: no self-correction
 python -m benchmark.run_benchmark --provider openai --model gpt-4.1
 ```
 
-Results are written to `benchmark/results/` as Markdown (summary) and JSON (every question, SQL and
+Results are written to `api/benchmark/results/` as Markdown (summary) and JSON (every question, SQL and
 attempt). See [docs/BENCHMARK.md](docs/BENCHMARK.md) for the method.
 
 ## Documentation
@@ -135,21 +138,26 @@ concept, follows a question through the code step by step, and ends with hands-o
 ## Project layout
 
 ```
-app/
-  main.py            FastAPI app factory, middleware, routes
-  agent.py           generate → validate → execute → repair loop
-  retriever.py       BM25 / FAISS schema retrieval + FK join-path expansion
-  prompts.py         prompt strategies, few-shot selection, SQL extraction
-  sql_guard.py       sqlglot AST read-only policy
-  db.py              read-only execution (pool, READ ONLY tx, timeout, server-side cursor)
-  schema_catalog.py  Postgres introspection (columns, comments, keys, categorical values)
-  security.py        API keys, rate limiting, security headers
-  logging_config.py  JSON logs + request-id context
-  llm.py             Claude / GPT via LangChain
-  config.py          settings from env
-  data/              few-shot examples, business glossary
-frontend/            React UI (Vite); `npm run build` outputs to app/static/
-benchmark/           questions.yaml, runner, result comparison
-db/init/             schema (with COMMENTs), deterministic seed, read-only role
-tests/               unit + integration tests
+api/                   Python service (run its commands from this folder)
+  app/
+    main.py            FastAPI app factory, middleware, routes
+    agent.py           generate → validate → execute → repair loop
+    retriever.py       BM25 / FAISS schema retrieval + FK join-path expansion
+    prompts.py         prompt strategies, few-shot selection, SQL extraction
+    sql_guard.py       sqlglot AST read-only policy
+    db.py              read-only execution (pool, READ ONLY tx, timeout, server-side cursor)
+    schema_catalog.py  Postgres introspection (columns, comments, keys, categorical values)
+    security.py        API keys, rate limiting, security headers
+    logging_config.py  JSON logs + request-id context
+    llm.py             Claude / GPT via LangChain
+    config.py          settings from env
+    data/              few-shot examples, business glossary
+  benchmark/           questions.yaml, runner, result comparison
+  tests/               unit + integration tests
+  requirements*.txt    Python dependencies
+frontend/              React UI (Vite); `npm run build` outputs to api/app/static/
+db/init/               schema (with COMMENTs), deterministic seed, read-only role
+docs/                  architecture, security, benchmark, beginner's guide
+Dockerfile             one image: builds frontend/, then packages it with api/
+docker-compose.yml     Postgres + the app, for local use
 ```

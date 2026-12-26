@@ -24,7 +24,7 @@ trusted**. Each layer below would stop a write on its own.
 LLM output
    │
    ▼
-1. SQL guard (sqlglot AST)           app/sql_guard.py
+1. SQL guard (sqlglot AST)           api/app/sql_guard.py
    - exactly one statement; root must be a SELECT/UNION/CTE query
    - rejects INSERT/UPDATE/DELETE/MERGE/DDL/COPY/SET/GRANT anywhere in the tree (incl. inside CTEs)
    - rejects SELECT INTO and FOR UPDATE (row locks)
@@ -33,12 +33,12 @@ LLM output
    - rejects tables that aren't in the catalog (as a repairable error)
    │
    ▼
-2. Server-side cursor                app/db.py
+2. Server-side cursor                api/app/db.py
    - DECLARE … CURSOR FOR <sql> accepts only a single SELECT-like statement
    - streams at most max_rows + 1 rows out of Postgres
    │
    ▼
-3. READ ONLY transaction + rollback  app/db.py
+3. READ ONLY transaction + rollback  api/app/db.py
    - connection.read_only = True → every transaction starts READ ONLY
    - transaction(force_rollback=True): nothing is ever committed
    - SET LOCAL statement_timeout per query

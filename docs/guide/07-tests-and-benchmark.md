@@ -2,7 +2,7 @@
 
 The project checks itself in two different ways, and it's important to understand the difference:
 
-| | Tests (`tests/`) | Benchmark (`benchmark/`) |
+| | Tests (`api/tests/`) | Benchmark (`api/benchmark/`) |
 |---|---|---|
 | Question it answers | "Does the **code** behave correctly?" | "How **accurate** is the AI at writing SQL?" |
 | Uses a real LLM? | No: a scripted fake | Yes (except in `--oracle` mode) |
@@ -17,6 +17,7 @@ The project checks itself in two different ways, and it's important to understan
 ### Running them
 
 ```powershell
+cd api                             # run all commands in this chapter from here
 pytest -q                          # all unit tests (no DB, no API key)
 pytest -q tests/test_sql_guard.py  # one file
 pytest -q -k repair                # only tests whose name contains "repair"
@@ -36,7 +37,7 @@ pytest -q
 The agent needs an LLM and a database. Using real ones in tests would be slow, cost money, and give
 different answers each time. Because the agent receives its dependencies as arguments
 (*dependency injection*, see [chapter 5](05-code-tour.md#appagentpy)), tests pass in fakes, defined
-in [tests/conftest.py](../../tests/conftest.py):
+in [tests/conftest.py](../../api/tests/conftest.py):
 
 - **`ScriptedLLM(*replies)`** pretends to be Claude. It returns the replies you give it, in order,
   and records every prompt it received (`llm.calls`), so tests can check *what the agent sent*. If a
@@ -47,7 +48,7 @@ in [tests/conftest.py](../../tests/conftest.py):
   guard can be tested without Postgres.
 - **`sql_reply(sql)`**: wraps SQL in a typical model reply with a ```` ```sql ```` block.
 
-Here's a complete test, from [tests/test_agent.py](../../tests/test_agent.py). Read it slowly; it
+Here's a complete test, from [tests/test_agent.py](../../api/tests/test_agent.py). Read it slowly; it
 shows the whole repair loop:
 
 ```python
@@ -70,18 +71,18 @@ def test_repairs_after_database_error_and_feeds_error_back(catalog):
 
 | File | Tests | What it proves |
 |---|---|---|
-| [test_sql_guard.py](../../tests/test_sql_guard.py) | 35 | Allowed: SELECT, CTEs, UNION, window functions, `generate_series`. Blocked: every write/DDL, stacked statements, `SELECT INTO`, `FOR UPDATE`, DML hidden in a CTE, `pg_sleep`, `pg_read_file`, system catalogs. Unknown tables and syntax errors are *repairable* |
-| [test_agent.py](../../tests/test_agent.py) | 10 | Success first try; repair after DB error; hallucinated table caught **before** the DB; gives up after max repairs; `max_repairs=0`; unsafe SQL refused **not** repaired; `CANNOT_ANSWER`; LLM outage; full-schema vs retrieval strategies |
-| [test_api.py](../../tests/test_api.py) | 16 | Status codes (200/400/401/413/422/429/503); `/health` needs no key; security headers; request ID pass-through and rejection of malicious IDs; `/v1/sql/validate`, `/v1/schema`; **logs are JSON, carry the request ID, and never contain the API key or result rows** |
-| [test_retriever.py](../../tests/test_retriever.py) | 8 | Tokenizer; match by table name, by comment synonym, by categorical value; glossary effect; bridge tables via FK paths; fallback to all tables |
-| [test_prompts.py](../../tests/test_prompts.py) | 9 | SQL extraction (code block, last block, no block); `CANNOT_ANSWER` parsing; prompt content per strategy; example selection; **few-shot bank doesn't leak benchmark questions** |
-| [test_compare.py](../../tests/test_compare.py) | 14 | The benchmark scorer's matching rules |
-| [test_benchmark_questions.py](../../tests/test_benchmark_questions.py) | 3 | ≥ 50 answerable questions, unique IDs, every gold query passes the guard |
-| [test_integration_db.py](../../tests/test_integration_db.py) | 7 | **Real Postgres:** introspection reads comments/keys/values and skips email; the cursor rejects writes; **the role can't write even on a raw connection**; timeout; row cap; Postgres `HINT` in errors; every gold query runs |
+| [test_sql_guard.py](../../api/tests/test_sql_guard.py) | 35 | Allowed: SELECT, CTEs, UNION, window functions, `generate_series`. Blocked: every write/DDL, stacked statements, `SELECT INTO`, `FOR UPDATE`, DML hidden in a CTE, `pg_sleep`, `pg_read_file`, system catalogs. Unknown tables and syntax errors are *repairable* |
+| [test_agent.py](../../api/tests/test_agent.py) | 10 | Success first try; repair after DB error; hallucinated table caught **before** the DB; gives up after max repairs; `max_repairs=0`; unsafe SQL refused **not** repaired; `CANNOT_ANSWER`; LLM outage; full-schema vs retrieval strategies |
+| [test_api.py](../../api/tests/test_api.py) | 16 | Status codes (200/400/401/413/422/429/503); `/health` needs no key; security headers; request ID pass-through and rejection of malicious IDs; `/v1/sql/validate`, `/v1/schema`; **logs are JSON, carry the request ID, and never contain the API key or result rows** |
+| [test_retriever.py](../../api/tests/test_retriever.py) | 8 | Tokenizer; match by table name, by comment synonym, by categorical value; glossary effect; bridge tables via FK paths; fallback to all tables |
+| [test_prompts.py](../../api/tests/test_prompts.py) | 9 | SQL extraction (code block, last block, no block); `CANNOT_ANSWER` parsing; prompt content per strategy; example selection; **few-shot bank doesn't leak benchmark questions** |
+| [test_compare.py](../../api/tests/test_compare.py) | 14 | The benchmark scorer's matching rules |
+| [test_benchmark_questions.py](../../api/tests/test_benchmark_questions.py) | 3 | ≥ 50 answerable questions, unique IDs, every gold query passes the guard |
+| [test_integration_db.py](../../api/tests/test_integration_db.py) | 7 | **Real Postgres:** introspection reads comments/keys/values and skips email; the cursor rejects writes; **the role can't write even on a raw connection**; timeout; row cap; Postgres `HINT` in errors; every gold query runs |
 
 ### How API tests work
 
-[test_api.py](../../tests/test_api.py) builds the whole FastAPI app with fake services and calls it
+[test_api.py](../../api/tests/test_api.py) builds the whole FastAPI app with fake services and calls it
 through FastAPI's `TestClient`, which sends real HTTP requests in memory (no network):
 
 ```python
@@ -111,7 +112,7 @@ ruff check .          # find problems
 ruff check . --fix    # fix the automatically fixable ones
 ```
 
-Rules are set in [pyproject.toml](../../pyproject.toml): `E`/`F` (errors, pyflakes), `I` (import
+Rules are set in [pyproject.toml](../../api/pyproject.toml): `E`/`F` (errors, pyflakes), `I` (import
 order), `B` (likely bugs), `UP` (modern Python syntax), `S` (security, via bandit rules).
 
 ---
@@ -120,7 +121,7 @@ order), `B` (likely bugs), `UP` (modern Python syntax), `S` (security, via bandi
 
 ### The idea
 
-[questions.yaml](../../benchmark/questions.yaml) has 61 questions, each with a hand-written correct
+[questions.yaml](../../api/benchmark/questions.yaml) has 61 questions, each with a hand-written correct
 ("gold") SQL query:
 
 ```yaml
@@ -149,7 +150,7 @@ SELECT count(*) FROM orders WHERE status = 'cancelled';
 SELECT count(order_id) AS n FROM orders o WHERE o.status IN ('cancelled');
 ```
 
-So [compare.py](../../benchmark/compare.py) compares what they **return**:
+So [compare.py](../../api/benchmark/compare.py) compares what they **return**:
 
 - Same number of rows.
 - **Column names are ignored** and column **order** may differ. Each gold column must match a
@@ -188,7 +189,7 @@ its measurements. CI runs this on every push.
 
 ### Reading the results
 
-Two files are written to `benchmark/results/`: a `.md` summary and a `.json` with every question,
+Two files are written to `api/benchmark/results/`: a `.md` summary and a `.json` with every question,
 SQL and attempt.
 
 | Column | Meaning |

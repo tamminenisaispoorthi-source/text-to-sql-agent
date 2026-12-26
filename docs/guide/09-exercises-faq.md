@@ -19,11 +19,11 @@ SELEC * FROM orders
 ```
 
 For each, predict first: **valid**, **UnsafeSQLError** (refused) or **InvalidSQLError** (repaired)?
-Then check. Find the line in [sql_guard.py](../../app/sql_guard.py) responsible for each result.
+Then check. Find the line in [sql_guard.py](../../api/app/sql_guard.py) responsible for each result.
 
 ### Exercise 2: See the exact prompt for any question
 
-Create a file `show_prompt.py` in the project root (don't commit it). The database must be running:
+Create a file `show_prompt.py` in the `api/` folder (don't commit it). The database must be running:
 
 ```python
 import sys
@@ -59,7 +59,7 @@ chosen?
 
 ### Exercise 3: Write a test for a hallucinated column
 
-In [tests/test_agent.py](../../tests/test_agent.py), add a test where the fake LLM first writes
+In [tests/test_agent.py](../../api/tests/test_agent.py), add a test where the fake LLM first writes
 `SELECT region FROM orders` (no such column), the fake database raises
 `'ERROR [42703]: column "region" does not exist'`, and the second reply is correct. Assert that the
 result is `SUCCESS`, that `result.repaired` is true, and that the second LLM call's last message
@@ -70,20 +70,20 @@ Run: `pytest -q -k region`
 ### Exercise 4: Add a glossary term
 
 Users say "income" when they mean revenue. Add `income: [order_items, orders]` to
-[glossary.yaml](../../app/data/glossary.yaml). Then add a test to
-[tests/test_retriever.py](../../tests/test_retriever.py) that checks
+[glossary.yaml](../../api/app/data/glossary.yaml). Then add a test to
+[tests/test_retriever.py](../../api/tests/test_retriever.py) that checks
 `"income by category"` retrieves `order_items`. Does it pass **without** your glossary change?
 (Check by temporarily removing the line.) Why or why not?
 
 ### Exercise 5: Block another function
 
 `inet_server_addr()` reveals the database server's IP address. Add it to `FORBIDDEN_FUNCTIONS` in
-[sql_guard.py](../../app/sql_guard.py) and add it to the parametrized list in
+[sql_guard.py](../../api/app/sql_guard.py) and add it to the parametrized list in
 `test_blocks_dangerous_functions_and_system_catalogs`. Run `pytest -q tests/test_sql_guard.py`.
 
 ### Exercise 6: Add a benchmark question
 
-Add a new medium question to [questions.yaml](../../benchmark/questions.yaml) with a unique `id` and
+Add a new medium question to [questions.yaml](../../api/benchmark/questions.yaml) with a unique `id` and
 your own gold SQL. Test it in `psql` first. Then run:
 
 ```powershell
@@ -112,7 +112,7 @@ Find every log line with `my-trace-001`. Map each line to a step in
 python -m benchmark.run_benchmark --limit 10
 ```
 
-Open the `.md` in `benchmark/results/`. Which strategy used the most input tokens and why? Open the
+Open the `.md` in `api/benchmark/results/`. Which strategy used the most input tokens and why? Open the
 `.json` and find a question one strategy got wrong: what SQL did it write?
 
 ### Exercise 9: Explain it back
@@ -164,9 +164,9 @@ the first to restart crashed containers and the second to decide whether to send
 No: call `POST /v1/schema/refresh`. Also update the glossary and examples if names changed.
 
 **Can I use a model other than Claude or GPT?**
-Any model LangChain supports can be added in [llm.py](../../app/llm.py) as another
+Any model LangChain supports can be added in [llm.py](../../api/app/llm.py) as another
 `if provider == ...` branch, plus a new value in `llm_provider`'s `Literal` in
-[config.py](../../app/config.py).
+[config.py](../../api/app/config.py).
 
 ---
 
@@ -176,7 +176,7 @@ Any model LangChain supports can be added in [llm.py](../../app/llm.py) as anoth
 |---|---|---|
 | `python` not found, or the wrong version | Python not installed / not on PATH | Install Python 3.11+; on Windows try `py -3.12` |
 | `Activate.ps1 cannot be loaded because running scripts is disabled` | PowerShell execution policy | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
-| `ModuleNotFoundError: No module named 'fastapi'` (or `app`) | venv not activated, or not in the project root | Activate `.venv`; run commands from the repo root |
+| `ModuleNotFoundError: No module named 'fastapi'` (or `app`) | venv not activated, or not in the `api/` folder | Activate `.venv`; run Python commands from `api/` |
 | `ImportError: cannot import name 'StrEnum'` / `'UTC'` | Python older than 3.11 | Use Python 3.11+ |
 | API startup fails with `connection refused` / `could not connect to server` | Postgres not running, or wrong `DATABASE_URL` | `docker compose ps`; check host/port in `.env` |
 | `password authentication failed for user "analyst_ro"` | Init scripts didn't run (old volume, or wrong DB name) | `docker compose down -v` then `up`; locally, make sure the DB is named `analytics` and `03_readonly_role.sql` ran |

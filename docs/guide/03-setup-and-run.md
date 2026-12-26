@@ -91,7 +91,7 @@ To stop: `Ctrl+C`, then `docker compose down`. To **wipe the database** and star
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1              # macOS/Linux: source .venv/bin/activate
-pip install -r requirements-dev.txt
+pip install -r api/requirements-dev.txt
 ```
 
 If PowerShell says running scripts is disabled, run this once and try again:
@@ -123,10 +123,11 @@ The database **must** be called `analytics`, because the read-only role script g
 ### B3. Start the API
 
 ```powershell
+cd api
 uvicorn app.main:create_app --factory --reload --port 8080
 ```
 
-- `app.main:create_app`: the function in `app/main.py` that builds the app.
+- `app.main:create_app`: the function in `api/app/main.py` that builds the app.
 - `--factory`: call that function to get the app (rather than importing a ready-made app object).
 - `--reload`: restart automatically when you edit code. Handy while learning.
 
@@ -138,12 +139,13 @@ uvicorn app.main:create_app --factory --reload --port 8080
 
 With Docker (Option A) the UI is built into the image, so just open **http://localhost:8080/**.
 
-Without Docker (Option B), build it once. You need [Node.js](https://nodejs.org) 20 or newer:
+Without Docker (Option B), build it once. You need [Node.js](https://nodejs.org) 20 or newer.
+In a second terminal, from the repo root:
 
 ```powershell
 cd frontend
 npm install          # download React and Vite into frontend/node_modules
-npm run build        # compile the UI into app/static/
+npm run build        # compile the UI into api/app/static/
 cd ..
 ```
 
@@ -250,7 +252,10 @@ also in the response (`request_id` field and `X-Request-ID` header).
 
 ## Step 4: Run the tests
 
+Run these from the `api/` folder:
+
 ```powershell
+cd api
 pytest -q
 ```
 
@@ -276,7 +281,7 @@ More in [chapter 7](07-tests-and-benchmark.md).
 
 ## Settings reference
 
-All settings live in [app/config.py](../../app/config.py) and can be set in `.env` or as
+All settings live in [app/config.py](../../api/app/config.py) and can be set in `.env` or as
 environment variables (upper-case names).
 
 | Setting | Default | What it does |

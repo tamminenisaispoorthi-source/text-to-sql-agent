@@ -6,9 +6,9 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """All runtime configuration, loaded from environment variables / .env."""
+    """All runtime configuration, loaded from environment variables / .env (repo root or api/)."""
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=("../.env", ".env"), extra="ignore")
 
     # --- Database (connect as the read-only role; see db/init/03_readonly_role.sql)
     database_url: SecretStr = SecretStr("postgresql://analyst_ro:analyst_ro_pw@localhost:5432/analytics")
@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = []
     # Hide /docs and /openapi.json in production.
     enable_docs: bool = True
-    # Serve the React UI (built into app/static by `npm run build` in frontend/) at /.
+    # Serve the React UI (built into api/app/static by `npm run build` in frontend/) at /.
     enable_ui: bool = True
 
     # --- Logging

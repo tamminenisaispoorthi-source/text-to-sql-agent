@@ -29,7 +29,7 @@ WORKDIR /build/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci                            # exact versions from package-lock.json
 COPY frontend/ ./
-RUN npm run build                     # writes /build/app/static
+RUN npm run build                     # writes /build/api/app/static
 
 # Stage 2: the API
 FROM python:3.12-slim                 # start from a small official Python image
@@ -38,10 +38,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \       # don't write .pyc files
     PIP_NO_CACHE_DIR=1 \              # smaller image
     PORT=8080
 WORKDIR /srv
-COPY requirements.txt .
+COPY api/requirements.txt .
 RUN pip install -r requirements.txt   # install libraries first...
-COPY app ./app                        # ...then copy the code
-COPY --from=ui /build/app/static ./app/static   # the built UI from stage 1
+COPY api/app ./app                    # ...then copy the code
+COPY --from=ui /build/api/app/static ./app/static   # the built UI from stage 1
 RUN useradd --create-home --uid 10001 appuser
 USER appuser                          # don't run as root
 EXPOSE 8080
@@ -54,7 +54,7 @@ Why each choice:
 |---|---|
 | `slim` base image | Fewer packages = smaller download and fewer security vulnerabilities |
 | Copy `requirements.txt` **before** the code | Docker caches each step. If only your code changed, the slow `pip install` step is reused |
-| Only `app/` is copied | Tests, docs, benchmark and `.env` are not in the image ([.dockerignore](../../.dockerignore) also excludes them). **Secrets are never baked into the image** |
+| Only `api/app/` is copied | Tests, docs, benchmark and `.env` are not in the image ([.dockerignore](../../.dockerignore) also excludes them). **Secrets are never baked into the image** |
 | Multi-stage build | Build tools (Node) are used and thrown away; only the output is kept |
 | `package.json` + lock copied before the UI source | Same caching trick as `requirements.txt`: `npm ci` is skipped when only UI code changed |
 | Non-root user | If an attacker somehow got code execution, they wouldn't be root in the container |
@@ -131,7 +131,7 @@ docker compose down -v           # stop AND delete the database volume (re-runs 
 Runs on every push to `main` and every pull request, on a fresh Ubuntu machine:
 
 1. Starts a **Postgres 16 service container** next to the job.
-2. Checks out the code and installs Python 3.12 + `requirements-dev.txt`.
+2. Checks out the code and installs Python 3.12 + `api/requirements-dev.txt`. The Python steps below run in `api/`.
 3. **Lint**: `ruff check .`
 4. **Load the database**: runs the three `db/init/*.sql` scripts with `psql`.
 5. **Tests**: `pytest -q`. `TEST_DATABASE_URL` is set, so the **integration tests run too**.
@@ -153,7 +153,7 @@ you pay per use. **Cloud Build** runs build steps in Google Cloud.
 
 The four steps:
 
-1. **Test**: install, `ruff check .`, `pytest -q -m 'not integration'` (unit tests only, since
+1. **Test** (in `api/`): install, `ruff check .`, `pytest -q -m 'not integration'` (unit tests only, since
    there's no database in this step).
 2. **Build** the Docker image, tagged with the commit hash (`$SHORT_SHA`).
 3. **Push** it to Artifact Registry (Google's image storage).

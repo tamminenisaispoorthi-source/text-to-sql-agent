@@ -44,16 +44,16 @@ flowchart LR
 
 | Module | Responsibility |
 |---|---|
-| `app/main.py` | App factory, dependency wiring, middleware, routes, HTTP status mapping |
-| `app/agent.py` | The control loop; records attempts, tokens and latency; audit logging |
-| `app/schema_catalog.py` | Introspects Postgres: columns, types, `COMMENT`s, PK/FK, categorical values |
-| `app/retriever.py` | Picks relevant tables (BM25 or FAISS), then adds FK bridge tables |
-| `app/prompts.py` | 4 prompt strategies, dynamic few-shot selection, SQL extraction |
-| `app/sql_guard.py` | Static read-only policy on the parsed AST |
-| `app/db.py` | Connection pool, read-only transactions, timeouts, row caps, LLM-friendly errors |
-| `app/security.py` | API keys, rate limiter, security headers |
-| `app/logging_config.py` | JSON logging and request-id propagation via `contextvars` |
-| `benchmark/` | Questions + gold SQL, runner, result-set comparison |
+| `api/app/main.py` | App factory, dependency wiring, middleware, routes, HTTP status mapping |
+| `api/app/agent.py` | The control loop; records attempts, tokens and latency; audit logging |
+| `api/app/schema_catalog.py` | Introspects Postgres: columns, types, `COMMENT`s, PK/FK, categorical values |
+| `api/app/retriever.py` | Picks relevant tables (BM25 or FAISS), then adds FK bridge tables |
+| `api/app/prompts.py` | 4 prompt strategies, dynamic few-shot selection, SQL extraction |
+| `api/app/sql_guard.py` | Static read-only policy on the parsed AST |
+| `api/app/db.py` | Connection pool, read-only transactions, timeouts, row caps, LLM-friendly errors |
+| `api/app/security.py` | API keys, rate limiter, security headers |
+| `api/app/logging_config.py` | JSON logging and request-id propagation via `contextvars` |
+| `api/benchmark/` | Questions + gold SQL, runner, result-set comparison |
 
 ## 3. Request lifecycle
 

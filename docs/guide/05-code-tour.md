@@ -23,9 +23,12 @@ main.py            ──uses──► everything
 
 ---
 
+> The Python code lives in `api/`, so `app/`, `benchmark/` and `tests/` below mean `api/app/`,
+> `api/benchmark/` and `api/tests/`.
+
 ## `app/config.py`
 
-[Open file](../../app/config.py) · 60 lines
+[Open file](../../api/app/config.py) · 60 lines
 
 **What:** one class, `Settings`, listing every configurable value with its default.
 
@@ -45,7 +48,7 @@ Details worth noticing:
 
 ## `app/logging_config.py`
 
-[Open file](../../app/logging_config.py) · 74 lines
+[Open file](../../api/app/logging_config.py) · 74 lines
 
 **What:** sets up logging so every line is JSON (or readable text) and carries the request ID.
 
@@ -65,7 +68,7 @@ Details worth noticing:
 
 ## `app/schema_catalog.py`
 
-[Open file](../../app/schema_catalog.py) · 180 lines
+[Open file](../../api/app/schema_catalog.py) · 180 lines
 
 **What:** describes the database structure in Python objects, and reads it from Postgres.
 The catalog is the **single source of truth** shared by the retriever, the guard and the prompts.
@@ -117,7 +120,7 @@ column names properly instead of pasting them into a string.
 
 ## `app/db.py`
 
-[Open file](../../app/db.py) · 106 lines
+[Open file](../../api/app/db.py) · 106 lines
 
 **What:** the only place that runs generated SQL.
 
@@ -154,14 +157,14 @@ Postgres's `DETAIL` and `HINT`.
 
 ## `app/retriever.py`
 
-[Open file](../../app/retriever.py) · 186 lines
+[Open file](../../api/app/retriever.py) · 186 lines
 
 **What:** chooses which tables to put in the prompt.
 
 | Piece | Purpose |
 |---|---|
 | `tokenize(text)` | lower-case, split, drop stopwords, crude plural stemming. Also used by `prompts.py` |
-| `load_glossary()` | reads [glossary.yaml](../../app/data/glossary.yaml) |
+| `load_glossary()` | reads [glossary.yaml](../../api/app/data/glossary.yaml) |
 | `SchemaRetriever` (Protocol) | "anything with `retrieve(question) -> list[TableInfo]`" |
 | `_BaseRetriever._finalize` | top-k + 25% relative cutoff + fallback-to-all + join-path expansion; shared by both retrievers |
 | `LexicalSchemaRetriever` | BM25 (default) |
@@ -202,7 +205,7 @@ comments ("Customers / buyers / clients") and the glossary cover most synonyms.
 
 ## `app/prompts.py`
 
-[Open file](../../app/prompts.py) · 155 lines
+[Open file](../../api/app/prompts.py) · 155 lines
 
 **What:** everything about the text sent to and received from the LLM.
 
@@ -238,7 +241,7 @@ tell you **what each technique contributes**.
 | Function | Purpose |
 |---|---|
 | `get_strategy(name)` | look up by name; a clear `ValueError` listing valid names if unknown |
-| `load_examples()` | read [examples.yaml](../../app/data/examples.yaml) |
+| `load_examples()` | read [examples.yaml](../../api/app/data/examples.yaml) |
 | `ExampleSelector.select(q)` | top-k examples by Jaccard word overlap (ties broken by file order, so results are stable) |
 | `build_messages(...)` | assemble `[SystemMessage, HumanMessage]` |
 | `build_repair_message(error, stage)` | the "this failed, fix it" message |
@@ -250,7 +253,7 @@ tell you **what each technique contributes**.
 
 ## `app/sql_guard.py`
 
-[Open file](../../app/sql_guard.py) · 123 lines
+[Open file](../../api/app/sql_guard.py) · 123 lines
 
 **What:** decides, **before running anything**, whether SQL is allowed. Covered step by step in
 [chapter 4, step 8d](04-life-of-a-request.md#8d-the-sql-guard). Points to understand:
@@ -274,7 +277,7 @@ tell you **what each technique contributes**.
 
 ## `app/llm.py`
 
-[Open file](../../app/llm.py) · 38 lines
+[Open file](../../api/app/llm.py) · 38 lines
 
 **What:** creates the chat model.
 
@@ -290,7 +293,7 @@ tell you **what each technique contributes**.
 
 ## `app/agent.py`
 
-[Open file](../../app/agent.py) · 210 lines
+[Open file](../../api/app/agent.py) · 210 lines
 
 **What:** the control loop. The heart of the project.
 
@@ -324,7 +327,7 @@ Two design choices to understand:
 
 ## `app/schemas.py`
 
-[Open file](../../app/schemas.py) · 90 lines
+[Open file](../../api/app/schemas.py) · 90 lines
 
 **What:** Pydantic models for the JSON going in and out. FastAPI uses them to validate requests,
 shape responses, and generate the `/docs` page.
@@ -344,7 +347,7 @@ other.
 
 ## `app/security.py`
 
-[Open file](../../app/security.py) · 108 lines
+[Open file](../../api/app/security.py) · 108 lines
 
 | Piece | Purpose |
 |---|---|
@@ -362,7 +365,7 @@ Note in `verify`: `any([hmac.compare_digest(...) for k in keys])` builds the **f
 
 ## `app/main.py`
 
-[Open file](../../app/main.py) · 258 lines
+[Open file](../../api/app/main.py) · 258 lines
 
 **What:** builds the FastAPI application and connects everything.
 
@@ -398,7 +401,7 @@ with curl and sends the same `X-API-Key` header. The backend doesn't know or car
 ```
 frontend/
 ├── package.json         libraries (react, react-dom; vite for building) and the scripts
-├── vite.config.js       build into ../app/static; dev server on :5173 forwarding /v1, /ready, /health to :8080
+├── vite.config.js       build into ../api/app/static; dev server on :5173 forwarding /v1, /ready, /health to :8080
 ├── index.html           the page shell: one <div id="root">
 └── src/
     ├── main.jsx         starts React and renders <App/> into #root
@@ -422,9 +425,9 @@ How the pieces fit, in React terms:
   inject HTML. The code never uses `dangerouslySetInnerHTML`.
 
 How it's served:
-- `npm run build` turns the JSX into plain JS and CSS files in `app/static/` (git-ignored, because
+- `npm run build` turns the JSX into plain JS and CSS files in `api/app/static/` (git-ignored, because
   it's generated).
-- [main.py](../../app/main.py) serves `app/static/index.html` at `/` and the files under `/static/`.
+- [main.py](../../api/app/main.py) serves `api/app/static/index.html` at `/` and the files under `/static/`.
   The page itself needs no key; every API call it makes does. If the build is missing, `/` returns a
   404 telling you to run `npm run build`. `ENABLE_UI=false` turns all of this off.
 - The page is sent with a strict **Content-Security-Policy** header (`UI_CSP` in `main.py`): the
@@ -436,11 +439,11 @@ How it's served:
 
 ## `app/data/`
 
-- **[examples.yaml](../../app/data/examples.yaml)**: 12 hand-written question + SQL pairs used as
+- **[examples.yaml](../../api/app/data/examples.yaml)**: 12 hand-written question + SQL pairs used as
   few-shot examples. They teach the model the house style and business rules (revenue formula,
   which statuses count). **They must not overlap with the benchmark questions**; otherwise the
   benchmark would be grading the model on answers it was shown. A test enforces this.
-- **[glossary.yaml](../../app/data/glossary.yaml)**: business words → tables. A lightweight
+- **[glossary.yaml](../../api/app/data/glossary.yaml)**: business words → tables. A lightweight
   "semantic layer". Edit both files whenever the schema changes.
 
 ---
@@ -448,9 +451,9 @@ How it's served:
 ## `benchmark/`
 
 Covered in [chapter 7](07-tests-and-benchmark.md):
-[questions.yaml](../../benchmark/questions.yaml) (61 questions with gold SQL),
-[run_benchmark.py](../../benchmark/run_benchmark.py) (runs and scores),
-[compare.py](../../benchmark/compare.py) (decides whether two result sets match).
+[questions.yaml](../../api/benchmark/questions.yaml) (61 questions with gold SQL),
+[run_benchmark.py](../../api/benchmark/run_benchmark.py) (runs and scores),
+[compare.py](../../api/benchmark/compare.py) (decides whether two result sets match).
 
 ## `tests/`
 
@@ -460,10 +463,10 @@ Also covered in [chapter 7](07-tests-and-benchmark.md).
 
 | File | Purpose |
 |---|---|
-| [requirements.txt](../../requirements.txt) | runtime libraries, exact versions |
-| [requirements-dev.txt](../../requirements-dev.txt) | runtime + pytest, httpx (for FastAPI's test client), ruff |
-| [requirements-faiss.txt](../../requirements-faiss.txt) | runtime + optional FAISS retrieval |
-| [pyproject.toml](../../pyproject.toml) | project metadata; pytest settings (test folder, `integration` marker); ruff rules (`S` = security checks) |
+| [requirements.txt](../../api/requirements.txt) | runtime libraries, exact versions |
+| [requirements-dev.txt](../../api/requirements-dev.txt) | runtime + pytest, httpx (for FastAPI's test client), ruff |
+| [requirements-faiss.txt](../../api/requirements-faiss.txt) | runtime + optional FAISS retrieval |
+| [pyproject.toml](../../api/pyproject.toml) | project metadata; pytest settings (test folder, `integration` marker); ruff rules (`S` = security checks) |
 | [.env.example](../../.env.example) | settings template |
 | [.gitignore](../../.gitignore) | keeps `.env`, `.venv`, caches and benchmark JSON out of Git |
 | [.dockerignore](../../.dockerignore) | keeps `.env`, tests, docs, `.git` out of the Docker image |
