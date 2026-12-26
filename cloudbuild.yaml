@@ -1,0 +1,28 @@
+# Google Cloud Build: test, build, push and deploy to Cloud Run.
+# Secrets (ANTHROPIC_API_KEY, API_KEYS, DATABASE_URL) live in Secret Manager.
+steps:
+  - name: python:3.12-slim
+    entrypoint: sh
+    args: ["-c", "pip install -q -r requirements-dev.txt && ruff check . && pytest -q -m 'not integration'"]
+
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/text-to-sql-agent:$SHORT_SHA", "."]
+
+  - name: gcr.io/cloud-builders/docker
+    args: ["push", "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/text-to-sql-agent:$SHORT_SHA"]
+
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - text-to-sql-agent
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/text-to-sql-agent:$SHORT_SHA
+      - --region=${_REGION}
+      - --no-allow-unauthenticated
+      - --set-env-vars=LOG_FORMAT=json,ENABLE_DOCS=false
+      - --set-secrets=ANTHROPIC_API_KEY=anthropic-api-key:latest,API_KEYS=t2s-api-keys:latest,DATABASE_URL=t2s-database-url:latest
+
+substitutions:
+  _REGION: us-central1
+  _REPO: apps

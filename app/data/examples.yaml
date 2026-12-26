@@ -1,0 +1,108 @@
+# Few-shot example bank. The agent picks the most similar examples for each
+# question (dynamic few-shot). These must NOT overlap with benchmark/questions.yaml,
+# otherwise the benchmark would leak answers into the prompt.
+
+- question: How many orders were cancelled?
+  sql: |
+    SELECT count(*) AS cancelled_orders
+    FROM orders
+    WHERE status = 'cancelled';
+
+- question: List the 3 most expensive active products with their category.
+  sql: |
+    SELECT p.name AS product, c.name AS category, p.unit_price
+    FROM products p
+    JOIN categories c ON c.category_id = p.category_id
+    WHERE p.is_active
+    ORDER BY p.unit_price DESC
+    LIMIT 3;
+
+- question: What was the total revenue from store orders in Q1 2024?
+  sql: |
+    SELECT round(sum(oi.quantity * oi.unit_price * (1 - oi.discount)), 2) AS revenue
+    FROM orders o
+    JOIN order_items oi ON oi.order_id = o.order_id
+    WHERE o.status IN ('completed', 'shipped')
+      AND o.channel = 'store'
+      AND o.order_date >= DATE '2024-01-01' AND o.order_date < DATE '2024-04-01';
+
+- question: Number of enterprise customers per region.
+  sql: |
+    SELECT r.name AS region, count(*) AS enterprise_customers
+    FROM customers c
+    JOIN regions r ON r.region_id = c.region_id
+    WHERE c.segment = 'enterprise'
+    GROUP BY r.name
+    ORDER BY enterprise_customers DESC;
+
+- question: Which customers have never placed an order?
+  sql: |
+    SELECT c.customer_id, c.first_name, c.last_name
+    FROM customers c
+    WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.customer_id)
+    ORDER BY c.customer_id;
+
+- question: Weekly count of billing tickets in March 2025.
+  sql: |
+    SELECT date_trunc('week', created_at)::date AS week, count(*) AS tickets
+    FROM support_tickets
+    WHERE category = 'billing'
+      AND created_at >= TIMESTAMP '2025-03-01' AND created_at < TIMESTAMP '2025-04-01'
+    GROUP BY 1
+    ORDER BY 1;
+
+- question: Median payment amount by payment method.
+  sql: |
+    SELECT method,
+           round(percentile_cont(0.5) WITHIN GROUP (ORDER BY amount)::numeric, 2) AS median_amount
+    FROM payments
+    GROUP BY method
+    ORDER BY method;
+
+- question: For each category, what share of units sold came from discounted lines?
+  sql: |
+    SELECT c.name AS category,
+           round(100.0 * sum(oi.quantity) FILTER (WHERE oi.discount > 0) / sum(oi.quantity), 2) AS pct_discounted_units
+    FROM order_items oi
+    JOIN orders o ON o.order_id = oi.order_id
+    JOIN products p ON p.product_id = oi.product_id
+    JOIN categories c ON c.category_id = p.category_id
+    WHERE o.status IN ('completed', 'shipped')
+    GROUP BY c.name
+    ORDER BY c.name;
+
+- question: Rank smb customers by number of orders and show the top 5.
+  sql: |
+    SELECT c.customer_id, c.first_name, c.last_name, count(o.order_id) AS order_count
+    FROM customers c
+    JOIN orders o ON o.customer_id = c.customer_id
+    WHERE c.segment = 'smb'
+    GROUP BY c.customer_id, c.first_name, c.last_name
+    ORDER BY order_count DESC, c.customer_id
+    LIMIT 5;
+
+- question: Month-over-month change in number of web orders during 2024.
+  sql: |
+    WITH monthly AS (
+        SELECT date_trunc('month', order_date)::date AS month, count(*) AS orders
+        FROM orders
+        WHERE channel = 'web' AND order_date >= DATE '2024-01-01' AND order_date < DATE '2025-01-01'
+        GROUP BY 1
+    )
+    SELECT month, orders, orders - lag(orders) OVER (ORDER BY month) AS change_vs_prev_month
+    FROM monthly
+    ORDER BY month;
+
+- question: Average hours to close high priority tickets.
+  sql: |
+    SELECT round(avg(extract(epoch FROM resolved_at - created_at) / 3600)::numeric, 2) AS avg_hours
+    FROM support_tickets
+    WHERE priority = 'high' AND resolved_at IS NOT NULL;
+
+- question: Products that have never been ordered.
+  sql: |
+    SELECT p.product_id, p.name
+    FROM products p
+    LEFT JOIN order_items oi ON oi.product_id = p.product_id
+    WHERE oi.order_item_id IS NULL
+    ORDER BY p.product_id;

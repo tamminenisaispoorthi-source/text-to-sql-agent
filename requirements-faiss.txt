@@ -1,0 +1,4 @@
+# Optional: embedding-based schema retrieval (RETRIEVER=faiss). Needs OPENAI_API_KEY for embeddings.
+-r requirements.txt
+faiss-cpu
+langchain-community

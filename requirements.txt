@@ -1,0 +1,11 @@
+fastapi==0.168.5
+uvicorn==0.58.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+psycopg[binary]==3.3.11
+psycopg-pool==3.3.4
+sqlglot==30.41.0
+langchain-core==1.9.6
+langchain-anthropic==1.9.3
+langchain-openai==1.8.11
+PyYAML==6.0.5
